@@ -1,0 +1,17 @@
+# Käynnistys: docker compose up -d --build
+# Avaa puhelimella http://<koneen-ip>:8765/
+#
+# PROJEKTIT: hakemisto, josta TESTIT.md- ja tests.md-tiedostot etsitään.
+# Kontti ajetaan omana käyttäjänä, jotta muokatut tiedostot pysyvät sinun
+# omistamina: aseta UID/GID .env-tiedostoon, jos ne eivät ole 1000.
+services:
+  testikirja:
+    build: .
+    container_name: testikirja
+    restart: unless-stopped
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "${PORTTI:-8765}:8765"
+    volumes:
+      - "${PROJEKTIT:-${HOME}/code}:/projektit"
+      - /etc/localtime:/etc/localtime:ro

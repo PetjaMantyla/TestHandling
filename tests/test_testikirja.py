@@ -1,0 +1,87 @@
+"""python3 -m unittest discover -s tests"""
+import datetime
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import testikirja as k  # noqa: E402
+
+LAITE = """# Testit
+
+## A. Yhteys
+
+- [x] **[TI] Heartbeat.** Ohjain lähettää pingin.
+      *25.11.2026: aikakatkaisuja 0, **kuittaus** 18 ms.*
+- [ ] **[SIM] Aikakatkaisu.** Pakota aikakatkaisu
+      ja tarkista vika.
+- [ ] Ilman lihavointia.
+
+```markdown
+- [ ] Tämä on esimerkki koodilohkossa
+```
+"""
+
+SOVELLUS = """# Manuaaliset
+
+## Odottaa
+
+### Asetukset (20.11.2026)
+
+1. Avaa puhelimella **Asetukset**.
+   - [ ] Valikko näkyy kokonaan.
+   - [x] Haku *toimii*.
+2. Valitse profiili.
+   - [ ] Ylälaitaan tulee ilmoitus.
+"""
+
+
+class Jasennys(unittest.TestCase):
+    def test_laitteen_muoto(self):
+        t = k.jasenna(LAITE)["testit"]
+        self.assertEqual(len(t), 3)  # koodilohkon rivi ei ole testi
+        self.assertTrue(t[0]["tehty"])
+        self.assertEqual(t[0]["merkinta"], "TI")
+        self.assertEqual(t[0]["otsikko"], "Heartbeat.")
+        self.assertEqual(t[0]["huomiot"], [{"pvm": "25.11.2026", "teksti": "aikakatkaisuja 0, **kuittaus** 18 ms."}])
+        self.assertEqual(t[1]["kuvaus"], "Pakota aikakatkaisu ja tarkista vika.")
+        self.assertEqual(t[2]["otsikko"], "Ilman lihavointia.")
+        self.assertEqual(t[0]["osio"], ["A. Yhteys"])
+
+    def test_sovelluksen_muoto(self):
+        t = k.jasenna(SOVELLUS)["testit"]
+        self.assertEqual(len(t), 3)
+        self.assertEqual(t[0]["vaihe"], "Avaa puhelimella **Asetukset**.")
+        self.assertEqual(t[2]["vaihe"], "Valitse profiili.")
+        self.assertEqual(t[0]["osio"], ["Odottaa", "Asetukset (20.11.2026)"])
+
+
+class Muokkaus(unittest.TestCase):
+    def test_rasti_muuttaa_vain_ruudun(self):
+        t = k.jasenna(LAITE)["testit"][1]
+        uusi = k.aseta_rasti(LAITE, t, True)
+        self.assertEqual([r for r in zip(LAITE.split("\n"), uusi.split("\n")) if r[0] != r[1]],
+                         [("- [ ] **[SIM] Aikakatkaisu.** Pakota aikakatkaisu",
+                           "- [x] **[SIM] Aikakatkaisu.** Pakota aikakatkaisu")])
+
+    def test_huomio_jatkuu_samalla_sisennyksella(self):
+        t = k.jasenna(LAITE)["testit"][1]
+        uusi = k.lisaa_huomio(LAITE, t, "Toimi * hyvin", datetime.date(2026, 11, 25))
+        t2 = k.jasenna(uusi)["testit"][1]
+        self.assertEqual(t2["huomiot"], [{"pvm": "25.11.2026", "teksti": "Toimi * hyvin"}])
+        self.assertIn("      *25.11.2026: Toimi \\* hyvin*", uusi)
+
+    def test_huomio_sisakkaiseen_testiin(self):
+        t = k.jasenna(SOVELLUS)["testit"][0]
+        uusi = k.lisaa_huomio(SOVELLUS, t, "ok", datetime.date(2026, 1, 5))
+        self.assertIn("   - [ ] Valikko näkyy kokonaan.\n         *5.1.2026: ok*\n   - [x]", uusi)
+        self.assertEqual(len(k.jasenna(uusi)["testit"]), 3)
+
+    def test_etsi_siirtyneella_rivilla(self):
+        testit = k.jasenna(LAITE)["testit"]
+        self.assertIs(k.etsi(testit, 99, "Heartbeat."), testit[0])
+        self.assertIsNone(k.etsi(testit, 99, "Ei ole"))
+
+
+if __name__ == "__main__":
+    unittest.main()

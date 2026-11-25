@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2733">
+<title>Testikirja</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232f7d4f'/><path d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root {
+  --bg: #f4f5f7; --pinta: #ffffff; --pinta2: #eef0f3; --reuna: #d9dde3;
+  --teksti: #1b2129; --himmea: #5d6775; --korostus: #2f7d4f; --korostus-teksti: #fff;
+  --vaara: #b3261e; --merkki: #e7eefb; --merkki-teksti: #234a8a; --varjo: 0 1px 2px rgba(0,0,0,.06);
+  --huomio: #fff7e0; --huomio-reuna: #ecd9a0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161b; --pinta: #1b2128; --pinta2: #232a33; --reuna: #313a45;
+    --teksti: #e6e9ee; --himmea: #9aa4b1; --korostus: #4caf75; --korostus-teksti: #0c1a12;
+    --vaara: #ff8a80; --merkki: #1f2f4a; --merkki-teksti: #a9c4f5; --varjo: none;
+    --huomio: #2a2618; --huomio-reuna: #4d4426;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--teksti);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; }
+header { position: sticky; top: 0; z-index: 5; background: var(--pinta); border-bottom: 1px solid var(--reuna);
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
+.rivi { display: flex; align-items: center; gap: 8px; }
+.otsikko { font-weight: 650; font-size: 17px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ikoni { border: 0; background: transparent; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; cursor: pointer; flex: none; }
+.ikoni:active { background: var(--pinta2); }
+.edistys { height: 6px; background: var(--pinta2); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.edistys > i { display: block; height: 100%; background: var(--korostus); transition: width .3s; }
+.lukema { font-size: 13px; color: var(--himmea); font-variant-numeric: tabular-nums; }
+main { max-width: 760px; margin: 0 auto; padding: 12px 16px calc(96px + env(safe-area-inset-bottom)); }
+.suodin { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.segmentti { display: flex; background: var(--pinta2); border-radius: 10px; padding: 3px; }
+.segmentti button { flex: 1; border: 0; background: transparent; padding: 7px 4px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.segmentti button[aria-pressed="true"] { background: var(--pinta); box-shadow: var(--varjo); font-weight: 600; }
+.haku { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--reuna); background: var(--pinta); color: var(--teksti); font: inherit; }
+.merkit { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.merkit::-webkit-scrollbar { display: none; }
+.merkki { border: 1px solid var(--reuna); background: var(--pinta); border-radius: 999px; padding: 4px 11px; font-size: 13px; white-space: nowrap; cursor: pointer; flex: none; }
+.merkki[aria-pressed="true"] { background: var(--merkki); color: var(--merkki-teksti); border-color: transparent; font-weight: 600; }
+.kortti { background: var(--pinta); border: 1px solid var(--reuna); border-radius: 12px; box-shadow: var(--varjo); }
+.tiedosto { display: block; padding: 14px 16px; margin-bottom: 10px; text-decoration: none; color: inherit; }
+.tiedosto .nimi { font-weight: 600; }
+.tiedosto .polku { font-size: 13px; color: var(--himmea); word-break: break-all; }
+details.osio { margin: 14px 0 6px; }
+details.osio > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; padding: 6px 2px; position: sticky; top: var(--ylapalkki, 150px); background: var(--bg); z-index: 2; }
+details.osio > summary::-webkit-details-marker { display: none; }
+details.osio > summary .o { font-weight: 650; flex: 1; }
+details.osio > summary::before { content: "▸"; color: var(--himmea); transition: transform .15s; display: inline-block; }
+details.osio[open] > summary::before { transform: rotate(90deg); }
+.ali { font-size: 13px; color: var(--himmea); font-weight: 600; margin: 12px 2px 4px; }
+.testi { display: grid; grid-template-columns: 44px 1fr; gap: 4px 10px; padding: 10px 12px 10px 8px; margin: 8px 0; }
+.testi.tehty { opacity: .72; }
+.ruutu { width: 44px; height: 44px; border-radius: 12px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.ruutu span { width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--himmea); display: grid; place-items: center; transition: background .15s; }
+.testi.tehty .ruutu span { background: var(--korostus); border-color: var(--korostus); }
+.testi.tehty .ruutu span::after { content: ""; width: 12px; height: 7px; border: solid var(--korostus-teksti); border-width: 0 0 3px 3px; transform: translateY(-2px) rotate(-45deg); }
+.sisalto { min-width: 0; padding-top: 2px; }
+.vaihe { font-size: 13px; color: var(--himmea); margin-bottom: 2px; }
+.t-otsikko { font-weight: 600; overflow-wrap: anywhere; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; background: var(--merkki); color: var(--merkki-teksti); border-radius: 6px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
+.kuvaus { font-size: 14.5px; color: var(--himmea); margin-top: 3px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.kuvaus.auki { display: block; }
+code { font: 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--pinta2); padding: 1px 4px; border-radius: 4px; }
+.huomiot { grid-column: 2; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.huomio { background: var(--huomio); border: 1px solid var(--huomio-reuna); border-radius: 8px; padding: 6px 9px; font-size: 14px; overflow-wrap: anywhere; }
+.huomio b.pvm { font-weight: 600; margin-right: 6px; font-size: 12.5px; color: var(--himmea); }
+.toiminnot { grid-column: 2; display: flex; gap: 8px; margin-top: 4px; }
+.nappi { border: 1px solid var(--reuna); background: var(--pinta); border-radius: 9px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+.nappi:active { background: var(--pinta2); }
+.nappi.ensisij { background: var(--korostus); color: var(--korostus-teksti); border-color: transparent; font-weight: 600; }
+.tyhja { text-align: center; color: var(--himmea); padding: 40px 10px; }
+.virhe { color: var(--vaara); }
+.arkki-tausta { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.arkki { background: var(--pinta); width: 100%; max-width: 640px; border-radius: 16px 16px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 700px) { .arkki-tausta { align-items: center; } .arkki { border-radius: 16px; } }
+.arkki h2 { font-size: 16px; margin: 0; }
+.arkki .vaihe { margin: 0; }
+textarea { width: 100%; min-height: 120px; resize: vertical; padding: 10px; border-radius: 10px; border: 1px solid var(--reuna); background: var(--bg); color: var(--teksti); font: inherit; }
+.valinta { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.valinta input { width: 20px; height: 20px; accent-color: var(--korostus); }
+.toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #222a33; color: #fff; border-radius: 12px; padding: 10px 10px 10px 16px; display: flex; gap: 12px; align-items: center; z-index: 30; max-width: calc(100% - 32px); box-shadow: 0 4px 16px rgba(0,0,0,.25); font-size: 15px; }
+.toast button { background: transparent; border: 0; color: #8fd6a9; font-weight: 700; padding: 6px 8px; cursor: pointer; }
+.piilo { display: none !important; }
+</style>
+</head>
+<body>
+<header id="ylapalkki">
+  <div class="rivi">
+    <button class="ikoni piilo" id="takaisin" aria-label="Takaisin">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="otsikko" id="otsikko">Testikirja</div>
+    <span class="lukema" id="lukema"></span>
+    <button class="ikoni" id="paivita" aria-label="Päivitä">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="edistys piilo" id="edistys"><i></i></div>
+  <div class="suodin piilo" id="suodin">
+    <div class="segmentti" role="group" aria-label="Näytä">
+      <button data-tila="avoimet">Avoimet</button>
+      <button data-tila="kaikki">Kaikki</button>
+      <button data-tila="tehdyt">Tehdyt</button>
+    </div>
+    <input class="haku" id="haku" type="search" placeholder="Hae testeistä…" autocomplete="off">
+    <div class="merkit" id="merkit"></div>
+  </div>
+</header>
+<main id="sisalto"></main>
+<div id="arkki"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const tila = { tiedosto: null, suodin: "avoimet", merkit: new Set(), haku: "", auki: new Set() };
+
+function muisti(avain, arvo) {
+  try {
+    if (arvo === undefined) return JSON.parse(localStorage.getItem("testikirja:" + avain));
+    localStorage.setItem("testikirja:" + avain, JSON.stringify(arvo));
+  } catch (e) { return null; }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function md(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s.,;:!?)]|$)/g, "$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+}
+
+async function api(polku, data) {
+  const r = await fetch(polku, data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : {});
+  const j = await r.json().catch(() => ({ virhe: "virheellinen vastaus" }));
+  if (!r.ok) throw new Error(j.virhe || r.statusText);
+  return j;
+}
+
+let toastAjastin;
+function toast(teksti, kumoa) {
+  const el = $("#toast");
+  el.innerHTML = `<div class="toast"><span>${esc(teksti)}</span>${kumoa ? '<button>Kumoa</button>' : ""}</div>`;
+  if (kumoa) el.querySelector("button").onclick = () => { el.innerHTML = ""; kumoa(); };
+  clearTimeout(toastAjastin);
+  toastAjastin = setTimeout(() => { el.innerHTML = ""; }, kumoa ? 5000 : 3000);
+}
+
+function asetaYlapalkki() {
+  document.documentElement.style.setProperty("--ylapalkki", $("#ylapalkki").offsetHeight + "px");
+}
+
+// ------------------------------------------------------------ etusivu
+async function naytaTiedostot() {
+  tila.tiedosto = null;
+  $("#otsikko").textContent = "Testikirja";
+  $("#takaisin").classList.add("piilo");
+  $("#suodin").classList.add("piilo");
+  $("#edistys").classList.add("piilo");
+  $("#lukema").textContent = "";
+  document.title = "Testikirja";
+  const s = $("#sisalto");
+  try {
+    const lista = await api("/api/tiedostot");
+    if (!lista.length) {
+      s.innerHTML = `<p class="tyhja">Yhtään TESTIT.md- tai tests.md-tiedostoa ei löytynyt.</p>`;
+      return;
+    }
+    s.innerHTML = lista.map(f => {
+      const pros = f.yhteensa ? Math.round(100 * f.tehty / f.yhteensa) : 0;
+      return `<a class="kortti tiedosto" href="#/f/${encodeURIComponent(f.polku)}">
+        <div class="rivi"><span class="nimi" style="flex:1">${esc(f.projekti || f.nimi)}</span>
+        <span class="lukema">${f.tehty} / ${f.yhteensa}</span></div>
+        <div class="polku">${esc(f.nimi)} · ${esc(f.polku)}</div>
+        <div class="edistys"><i style="width:${pros}%"></i></div></a>`;
+    }).join("");
+  } catch (e) {
+    s.innerHTML = `<p class="tyhja virhe">${esc(e.message)}</p>`;
+  }
+  asetaYlapalkki();
+}
+
+// ------------------------------------------------------------ tiedosto
+async function lataaTiedosto(polku, hiljaa) {
+  try {
+    const d = await api("/api/tiedosto?polku=" + encodeURIComponent(polku));
+    if (hiljaa && tila.tiedosto && tila.tiedosto.versio === d.versio) return;
+    tila.tiedosto = d;
+    piirra();
+  } catch (e) {
+    if (!hiljaa) $("#sisalto").innerHTML = `<p class="tyhja virhe">${esc(e.message)}</p>`;
+  }
+}
+
+function avaaTiedosto(polku) {
+  const tallennettu = muisti("suodin:" + polku) || {};
+  tila.suodin = tallennettu.suodin || "avoimet";
+  tila.merkit = new Set(tallennettu.merkit || []);
+  tila.haku = "";
+  tila.auki = new Set();
+  $("#haku").value = "";
+  $("#takaisin").classList.remove("piilo");
+  $("#suodin").classList.remove("piilo");
+  $("#edistys").classList.remove("piilo");
+  tila.tiedosto = null;
+  $("#sisalto").innerHTML = `<p class="tyhja">Ladataan…</p>`;
+  lataaTiedosto(polku);
+}
+
+function tallennaSuodin() {
+  if (tila.tiedosto) muisti("suodin:" + tila.tiedosto.polku, { suodin: tila.suodin, merkit: [...tila.merkit] });
+}
+
+function nakyy(t) {
+  if (tila.suodin === "avoimet" && t.tehty) return false;
+  if (tila.suodin === "tehdyt" && !t.tehty) return false;
+  if (tila.merkit.size && !tila.merkit.has(t.merkinta || "–")) return false;
+  if (tila.haku) {
+    const h = tila.haku.toLowerCase();
+    const kaikki = [t.otsikko, t.kuvaus, t.vaihe || "", t.merkinta || "", ...t.osio, ...t.huomiot.map(x => x.teksti)].join(" ").toLowerCase();
+    if (!kaikki.includes(h)) return false;
+  }
+  return true;
+}
+
+function piirra() {
+  const d = tila.tiedosto;
+  if (!d) return;
+  const testit = d.testit;
+  const tehty = testit.filter(t => t.tehty).length;
+  $("#otsikko").textContent = d.nimi;
+  document.title = d.nimi + " – Testikirja";
+  $("#lukema").textContent = `${tehty} / ${testit.length}`;
+  $("#edistys i").style.width = (testit.length ? 100 * tehty / testit.length : 0) + "%";
+  document.querySelectorAll(".segmentti button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tila === tila.suodin));
+
+  // laitemerkinnät ja niiden avoimet määrät
+  const merkit = new Map();
+  for (const t of testit) {
+    const m = t.merkinta || "–";
+    const r = merkit.get(m) || { avoin: 0, kaikki: 0 };
+    r.kaikki++; if (!t.tehty) r.avoin++;
+    merkit.set(m, r);
+  }
+  const naytaMerkit = merkit.size > 1 || !merkit.has("–");
+  $("#merkit").innerHTML = naytaMerkit ? [...merkit].sort((a, b) => b[1].kaikki - a[1].kaikki).map(([m, r]) =>
+    `<button class="merkki" data-merkki="${esc(m)}" aria-pressed="${tila.merkit.has(m)}">${m === "–" ? "ei merkintää" : esc(m)} · ${r.avoin}</button>`).join("") : "";
+  $("#merkit").classList.toggle("piilo", !naytaMerkit);
+
+  // ryhmittely: pääosio (1. taso) → alaosio (loput)
+  const osiot = new Map();
+  for (const t of testit) {
+    const paa = t.osio[0] || "Muut";
+    if (!osiot.has(paa)) osiot.set(paa, { testit: [], kaikki: 0, tehty: 0 });
+    const o = osiot.get(paa);
+    o.kaikki++; if (t.tehty) o.tehty++;
+    if (nakyy(t)) o.testit.push(t);
+  }
+  const suljetut = new Set(muisti("suljetut:" + d.polku) || []);
+  let html = "";
+  for (const [nimi, o] of osiot) {
+    if (!o.testit.length) continue;
+    html += `<details class="osio" data-osio="${esc(nimi)}" ${suljetut.has(nimi) ? "" : "open"}>
+      <summary><span class="o">${md(nimi)}</span><span class="lukema">${o.tehty} / ${o.kaikki}</span></summary>`;
+    let ali = null;
+    for (const t of o.testit) {
+      const a = t.osio.slice(1).join(" › ");
+      if (a && a !== ali) html += `<div class="ali">${md(a)}</div>`;
+      ali = a;
+      html += kortti(t);
+    }
+    html += `</details>`;
+  }
+  const s = $("#sisalto");
+  const y = window.scrollY;
+  s.innerHTML = html || `<p class="tyhja">${testit.length ? "Ei testejä tällä suodatuksella." : "Tiedostossa ei ole testejä (- [ ] -rivejä)."}</p>`;
+  window.scrollTo(0, y);
+  asetaYlapalkki();
+}
+
+function avain(t) { return t.rivi + "|" + t.otsikko; }
+
+function kortti(t) {
+  const k = avain(t);
+  return `<div class="kortti testi ${t.tehty ? "tehty" : ""}" data-avain="${esc(k)}">
+    <button class="ruutu" data-toiminto="rasti" aria-label="${t.tehty ? "Merkitse avoimeksi" : "Merkitse tehdyksi"}" aria-pressed="${t.tehty}"><span></span></button>
+    <div class="sisalto">
+      ${t.vaihe ? `<div class="vaihe">${md(t.vaihe)}</div>` : ""}
+      <div class="t-otsikko">${t.merkinta ? `<span class="tag">${esc(t.merkinta)}</span>` : ""}${md(t.otsikko)}</div>
+      ${t.kuvaus ? `<div class="kuvaus ${tila.auki.has(k) ? "auki" : ""}" data-toiminto="kuvaus">${md(t.kuvaus)}</div>` : ""}
+    </div>
+    ${t.huomiot.length ? `<div class="huomiot">${t.huomiot.map(h => `<div class="huomio"><b class="pvm">${esc(h.pvm)}</b>${md(h.teksti)}</div>`).join("")}</div>` : ""}
+    <div class="toiminnot"><button class="nappi" data-toiminto="huomio">＋ Huomio</button></div>
+  </div>`;
+}
+
+function etsiTesti(el) {
+  const k = el.closest(".testi").dataset.avain;
+  return tila.tiedosto.testit.find(t => avain(t) === k);
+}
+
+async function asetaRasti(t, tehty, hiljaa) {
+  const polku = tila.tiedosto.polku;
+  t.tehty = tehty; piirra();   // heti näkyviin
+  try {
+    tila.tiedosto = await api("/api/rasti", { polku, rivi: t.rivi, otsikko: t.otsikko, tehty });
+    piirra();
+    if (!hiljaa) {
+      const uusi = tila.tiedosto.testit.find(x => x.otsikko === t.otsikko && x.rivi === t.rivi) || t;
+      toast(tehty ? "Merkitty tehdyksi" : "Merkitty avoimeksi", () => asetaRasti(uusi, !tehty, true));
+    }
+  } catch (e) {
+    toast(e.message);
+    lataaTiedosto(polku);
+  }
+}
+
+function avaaHuomio(t) {
+  const el = $("#arkki");
+  el.innerHTML = `<div class="arkki-tausta"><form class="arkki">
+      <h2>${t.merkinta ? `<span class="tag">${esc(t.merkinta)}</span>` : ""}${md(t.otsikko)}</h2>
+      ${t.vaihe ? `<div class="vaihe">${md(t.vaihe)}</div>` : ""}
+      <textarea placeholder="Mitä havaitsit? Päivämäärä lisätään automaattisesti." required></textarea>
+      ${t.tehty ? "" : `<label class="valinta"><input type="checkbox" name="tehty"> Merkitse samalla tehdyksi</label>`}
+      <div class="rivi" style="justify-content:flex-end">
+        <button type="button" class="nappi" data-peru>Peruuta</button>
+        <button type="submit" class="nappi ensisij">Tallenna</button>
+      </div></form></div>`;
+  const tausta = el.firstElementChild, lomake = el.querySelector("form"), ta = el.querySelector("textarea");
+  const sulje = () => { el.innerHTML = ""; };
+  tausta.addEventListener("click", e => { if (e.target === tausta) sulje(); });
+  el.querySelector("[data-peru]").onclick = sulje;
+  const luonnos = "luonnos:" + tila.tiedosto.polku + ":" + t.otsikko;
+  ta.value = muisti(luonnos) || "";
+  ta.addEventListener("input", () => muisti(luonnos, ta.value));
+  setTimeout(() => ta.focus(), 50);
+  lomake.onsubmit = async e => {
+    e.preventDefault();
+    const teksti = ta.value.trim();
+    if (!teksti) return;
+    const merkitse = lomake.tehty && lomake.tehty.checked;
+    lomake.querySelector("[type=submit]").disabled = true;
+    try {
+      let d = await api("/api/huomio", { polku: tila.tiedosto.polku, rivi: t.rivi, otsikko: t.otsikko, teksti });
+      if (merkitse) {
+        const uusi = d.testit.find(x => x.otsikko === t.otsikko);
+        if (uusi) d = await api("/api/rasti", { polku: d.polku, rivi: uusi.rivi, otsikko: uusi.otsikko, tehty: true });
+      }
+      tila.tiedosto = d;
+      muisti(luonnos, "");
+      sulje();
+      piirra();
+      toast(merkitse ? "Huomio tallennettu ja merkitty tehdyksi" : "Huomio tallennettu");
+    } catch (err) {
+      lomake.querySelector("[type=submit]").disabled = false;
+      toast(err.message);
+    }
+  };
+}
+
+// ------------------------------------------------------------ tapahtumat
+$("#sisalto").addEventListener("click", e => {
+  const b = e.target.closest("[data-toiminto]");
+  if (!b) return;
+  const t = etsiTesti(b);
+  if (!t) return;
+  const toiminto = b.dataset.toiminto;
+  if (toiminto === "rasti") asetaRasti(t, !t.tehty);
+  else if (toiminto === "huomio") avaaHuomio(t);
+  else if (toiminto === "kuvaus") {
+    const k = avain(t);
+    tila.auki.has(k) ? tila.auki.delete(k) : tila.auki.add(k);
+    b.classList.toggle("auki");
+  }
+});
+$("#sisalto").addEventListener("toggle", e => {
+  if (!e.target.matches("details.osio") || !tila.tiedosto) return;
+  const avain = "suljetut:" + tila.tiedosto.polku;
+  const s = new Set(muisti(avain) || []);
+  e.target.open ? s.delete(e.target.dataset.osio) : s.add(e.target.dataset.osio);
+  muisti(avain, [...s]);
+}, true);
+document.querySelectorAll(".segmentti button").forEach(b => b.onclick = () => { tila.suodin = b.dataset.tila; tallennaSuodin(); piirra(); });
+$("#merkit").addEventListener("click", e => {
+  const b = e.target.closest("[data-merkki]");
+  if (!b) return;
+  const m = b.dataset.merkki;
+  tila.merkit.has(m) ? tila.merkit.delete(m) : tila.merkit.add(m);
+  tallennaSuodin(); piirra();
+});
+let hakuAjastin;
+$("#haku").addEventListener("input", e => { clearTimeout(hakuAjastin); hakuAjastin = setTimeout(() => { tila.haku = e.target.value.trim(); piirra(); }, 150); });
+$("#takaisin").onclick = () => { location.hash = "#/"; };
+$("#paivita").onclick = () => { tila.tiedosto ? lataaTiedosto(tila.tiedosto.polku) : naytaTiedostot(); };
+window.addEventListener("resize", asetaYlapalkki);
+
+// Tiedostoa voi muokata myös muualla (editori, toinen puhelin): haetaan uudelleen
+// kun sivu tulee näkyviin ja puolen minuutin välein.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && tila.tiedosto) lataaTiedosto(tila.tiedosto.polku, true); });
+setInterval(() => { if (!document.hidden && tila.tiedosto && !$("#arkki").innerHTML) lataaTiedosto(tila.tiedosto.polku, true); }, 30000);
+
+function reititys() {
+  const m = location.hash.match(/^#\/f\/(.+)$/);
+  if (m) avaaTiedosto(decodeURIComponent(m[1]));
+  else naytaTiedostot();
+}
+window.addEventListener("hashchange", reititys);
+reititys();
+</script>
+</body>
+</html>

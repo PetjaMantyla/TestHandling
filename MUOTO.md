@@ -1,0 +1,67 @@
+# Testitiedoston vakiomuoto
+
+Jokaisen projektin käsin ajettavat testit ovat yhdessä Markdown-tiedostossa,
+jonka nimi on `TESTIT.md` tai `tests.md` (kirjainkoolla ei väliä). Testikirja
+löytää tiedoston mistä tahansa projektin hakemistosta ja kirjoittaa rastit ja
+huomiot suoraan siihen, joten tulokset kulkevat versionhallinnassa koodin
+mukana.
+
+Tarkista tiedosto: `python3 testikirja.py tarkista polku/TESTIT.md`
+
+## Säännöt
+
+1. **Yksi testi = yksi valintaruutu.** Rivi alkaa `- [ ]` (avoin) tai `- [x]`
+   (tehty). Muut listat ja kappaleet ovat taustaa eivätkä testejä.
+2. **Rasti vain ajetulle testille.** `[x]` tarkoittaa, että testi on ajettu
+   oikealla raudalla tai palvelimella ja tulos vastasi odotusta. Jos tulos
+   poikkesi, ruutu jää tyhjäksi ja poikkeama kirjataan huomioksi.
+3. **Otsikko lihavoituna**, jos testin kuvaus on pidempi kuin rivi:
+   `- [ ] **Nimi.** Kuvaus jatkuu…`. Ilman lihavointia koko rivi on otsikko.
+4. **Laitevaatimus hakasulkeisiin** otsikon alkuun, jos testit vaativat eri
+   rautaa: `- [ ] **[TI] Heartbeat.** …`. Merkinnät selitetään tiedoston
+   alussa. Testikirja suodattaa niiden mukaan.
+5. **Ryhmittely otsikoilla** `##` ja `###`. `#` on tiedoston nimi.
+6. **Vaiheet numeroituna, odotettu tulos valintaruutuna** sen alla, kun testi
+   on toimenpide + tarkistus. Testikirja näyttää vaiheen testin yhteydessä:
+
+   ```markdown
+   1. Avaa puhelimella valikosta **Asetukset**.
+      - [ ] Asetukset mahtuvat ruudulle ilman vaakavieritystä.
+   ```
+
+7. **Jatkorivit sisennetään** testirivin tekstin kohdalle (tavallisesti
+   6 välilyöntiä `- [ ] `:n jälkeen). Tyhjä rivi päättää testin.
+8. **Huomio on kursivoitu, päivätty rivi testin alla:**
+
+   ```markdown
+   - [ ] **[TI] Sarjaväylä kaapelin yli.** Ohjain näyttää yhteyden…
+         *25.11.2026: yhteys toimii, CRC-virheitä 0.*
+   ```
+
+   Päivämäärä muodossa `p.k.vvvv`. Huomio voi jatkua usealle riville, kunhan
+   loppuu `*`-merkkiin. Lihavointi (`**…**`) huomion sisällä on sallittu.
+   Testikirja lisää huomiot tässä muodossa; käsin kirjoitettu samanlainen
+   huomio näkyy samalla tavalla.
+
+## Esimerkki
+
+```markdown
+# Projekti – Testit
+
+| Merkintä | Vaatii |
+|---|---|
+| **[SIM]** | Pelkkä ohjelma, simulointi |
+| **[RAUTA]** | Kortti kytkettynä |
+
+## A. Yhteys
+
+- [x] **[RAUTA] Paketit menevät perille.** Diagnostiikassa vastaanotettujen
+      määrä kasvaa eikä CRC-virheitä kerry.
+      *25.11.2026: 699 pakettia, 0 virhettä.*
+- [ ] **[SIM] Aikakatkaisu.** Pakota aikakatkaisu: tila vaihtuu vikaan.
+
+## B. Puhelinnäkymä
+
+1. Avaa sivu puhelimella.
+   - [ ] Valikko mahtuu ruudulle ilman vaakavieritystä.
+```

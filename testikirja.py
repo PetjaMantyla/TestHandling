@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+"""Testikirja: käsin ajettavien testien läpikäynti selaimessa.
+
+Lukee projektien TESTIT.md- ja tests.md-tiedostot (muoto: MUOTO.md), näyttää
+ne puhelimelle sopivana listana ja kirjoittaa rastit ja päivätyt huomiot
+takaisin samaan tiedostoon.
+
+    python3 testikirja.py palvele [--juuri ~/code] [--portti 8765]
+    python3 testikirja.py tarkista TIEDOSTO...
+
+Pelkkä standardikirjasto, ei riippuvuuksia.
+"""
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+import textwrap
+import threading
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+TIEDOSTONIMET = {"testit.md", "tests.md"}
+OHITETTAVAT = {".git", "node_modules", ".pio", "build", "dist", ".venv", "venv",
+               "__pycache__", ".cache", ".next", "target"}
+HAKUSYVYYS = 5
+RIVIN_LEVEYS = 78
+
+RE_OTSIKKO = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+RE_LISTA = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(\[([ xX])\]\s+)?(.*)$")
+RE_LIHAVOITU = re.compile(r"^\*\*(.+?)\*\*\s*(.*)$", re.S)
+RE_MERKINTA = re.compile(r"^\[([^\]]+)\]\s*(.*)$", re.S)
+# *25.11.2026: teksti* — saa jatkua riveille ja sisältää **lihavointia**.
+# Loppu on yksittäinen *, jota ei seuraa toinen * eikä sana.
+RE_HUOMIO = re.compile(
+    r"(?<![*\\])\*(\d{1,2}\.\d{1,2}\.\d{4}):\s*(.*?)(?<![*\\])\*(?!\*)(?=\s|$)", re.S)
+RE_HUOMIO_VAARA_PVM = re.compile(r"(?<!\*)\*(\d{4}-\d{2}-\d{2}):")
+
+
+def sisennys(rivi):
+    return len(rivi) - len(rivi.lstrip(" "))
+
+
+# ---------------------------------------------------------------- jäsennys
+
+def jasenna(teksti):
+    """Palauta tiedoston testit. Rivinumerot alkavat 1:stä."""
+    rivit = teksti.split("\n")
+    testit = []
+    otsikot = []            # [(taso, teksti)]
+    vaiheet = []            # [(sisennys, teksti)] — numeroidut ja muut listat
+    nimi = None
+    koodissa = False
+    i = 0
+    while i < len(rivit):
+        rivi = rivit[i]
+        if rivi.lstrip().startswith(("```", "~~~")):
+            koodissa = not koodissa
+            i += 1
+            continue
+        if koodissa:
+            i += 1
+            continue
+        m = RE_OTSIKKO.match(rivi)
+        if m and not rivi.startswith(" "):
+            taso = len(m.group(1))
+            if taso == 1 and nimi is None:
+                nimi = m.group(2)
+            else:
+                otsikot = [o for o in otsikot if o[0] < taso] + [(taso, m.group(2))]
+            vaiheet = []
+            i += 1
+            continue
+        m = RE_LISTA.match(rivi)
+        if not m:
+            i += 1
+            continue
+        oma = len(m.group(1).expandtabs(4))
+        # jatkorivit: sisennetty syvemmälle, ei uusi listarivi samalla tai
+        # matalammalla tasolla, ei tyhjä
+        loppu = i
+        while loppu + 1 < len(rivit):
+            seur = rivit[loppu + 1]
+            if not seur.strip():
+                break
+            s = sisennys(seur.expandtabs(4))
+            if s <= oma:
+                break
+            if RE_LISTA.match(seur):
+                break
+            loppu += 1
+        runko = [m.group(5)] + [r.strip() for r in rivit[i + 1:loppu + 1]]
+        vaiheet = [v for v in vaiheet if v[0] < oma]
+        if m.group(3) is None:
+            vaiheet.append((oma, " ".join(runko)))
+            i = loppu + 1
+            continue
+        testit.append(_testi(i, loppu, m, runko, otsikot, vaiheet, rivit))
+        i = loppu + 1
+    return {"nimi": nimi, "testit": testit}
+
+
+def _testi(alku, loppu, m, runko, otsikot, vaiheet, rivit):
+    teksti = "\n".join(runko)
+    huomiot = [{"pvm": h.group(1), "teksti": _yhdista(h.group(2))}
+               for h in RE_HUOMIO.finditer(teksti)]
+    ilman = _yhdista(RE_HUOMIO.sub("", teksti))
+    otsikko, kuvaus = ilman, ""
+    b = RE_LIHAVOITU.match(ilman)
+    if b:
+        otsikko, kuvaus = b.group(1).strip(), b.group(2).strip()
+    merkinta = None
+    t = RE_MERKINTA.match(otsikko)
+    if t and len(t.group(1)) <= 12:
+        merkinta, otsikko = t.group(1).strip(), t.group(2).strip()
+    jatko = [sisennys(r) for r in rivit[alku + 1:loppu + 1]]
+    return {
+        "rivi": alku + 1,
+        "viimeinen": loppu + 1,
+        "tehty": m.group(4) in "xX",
+        "otsikko": otsikko,
+        "merkinta": merkinta,
+        "kuvaus": kuvaus,
+        "vaihe": vaiheet[-1][1] if vaiheet else None,
+        "osio": [o[1] for o in otsikot],
+        "huomiot": huomiot,
+        # huomion sisennys: olemassa olevien jatkorivien mukaan, muuten
+        # valintaruudun tekstin kohdalle
+        "_sisennys": jatko[0] if jatko else len(m.group(1)) + 6,
+        "_avain": _avain(otsikot, vaiheet, otsikko, merkinta),
+    }
+
+
+def _yhdista(s):
+    return re.sub(r"\s+", " ", s).replace("\\*", "*").strip()
+
+
+def _avain(otsikot, vaiheet, otsikko, merkinta):
+    osat = [o[1] for o in otsikot] + ([vaiheet[-1][1]] if vaiheet else [])
+    return " / ".join(osat + [f"[{merkinta}] " if merkinta else "", otsikko])
+
+
+def julkinen(testi):
+    return {k: v for k, v in testi.items() if not k.startswith("_")}
+
+
+# ---------------------------------------------------------------- muokkaus
+
+def etsi(testit, rivi, otsikko):
+    """Testi rivillä, tai sama otsikko muualla jos tiedostoa on muokattu."""
+    for t in testit:
+        if t["rivi"] == rivi and t["otsikko"] == otsikko:
+            return t
+    samat = [t for t in testit if t["otsikko"] == otsikko]
+    if len(samat) == 1:
+        return samat[0]
+    return None
+
+
+def aseta_rasti(teksti, testi, tehty):
+    rivit = teksti.split("\n")
+    i = testi["rivi"] - 1
+    uusi = re.sub(r"\[[ xX]\]", "[x]" if tehty else "[ ]", rivit[i], count=1)
+    rivit[i] = uusi
+    return "\n".join(rivit)
+
+
+def lisaa_huomio(teksti, testi, huomio, paiva=None):
+    paiva = paiva or datetime.date.today()
+    huomio = _yhdista(huomio).replace("*", "\\*")
+    if not huomio:
+        raise ValueError("tyhjä huomio")
+    pvm = f"{paiva.day}.{paiva.month}.{paiva.year}"
+    sis = " " * testi["_sisennys"]
+    kaarre = textwrap.wrap(f"*{pvm}: {huomio}*", width=RIVIN_LEVEYS - len(sis),
+                           break_long_words=False, break_on_hyphens=False)
+    rivit = teksti.split("\n")
+    loppu = testi["viimeinen"]
+    rivit[loppu:loppu] = [sis + k for k in kaarre]
+    return "\n".join(rivit)
+
+
+# ---------------------------------------------------------------- tarkistus
+
+def tarkista(polku):
+    teksti = Path(polku).read_text(encoding="utf-8")
+    doc = jasenna(teksti)
+    varoitukset = []
+    nahdyt = {}
+    for t in doc["testit"]:
+        if t["_avain"] in nahdyt:
+            varoitukset.append(
+                f"rivi {t['rivi']}: sama testi kuin rivillä {nahdyt[t['_avain']]} "
+                f"(\"{t['otsikko'][:50]}\") — anna eri nimi, muuten rasti voi osua väärään")
+        nahdyt.setdefault(t["_avain"], t["rivi"])
+        if not t["otsikko"]:
+            varoitukset.append(f"rivi {t['rivi']}: testillä ei ole otsikkoa")
+        if not t["osio"]:
+            varoitukset.append(f"rivi {t['rivi']}: testi ei ole minkään ##-otsikon alla")
+    for n, rivi in enumerate(teksti.split("\n"), 1):
+        if "\t" in rivi[:len(rivi) - len(rivi.lstrip())]:
+            varoitukset.append(f"rivi {n}: sisennyksessä on sarkain — käytä välilyöntejä")
+        if RE_HUOMIO_VAARA_PVM.search(rivi):
+            varoitukset.append(f"rivi {n}: huomion päivämäärä muodossa p.k.vvvv, ei vvvv-kk-pp")
+    return doc, varoitukset
+
+
+# ---------------------------------------------------------------- palvelin
+
+class Kirja:
+    def __init__(self, juuri):
+        self.juuri = Path(juuri).resolve()
+        self.lukko = threading.Lock()
+
+    def tiedostot(self):
+        loydetyt = []
+        for hak, alihak, nimet in os.walk(self.juuri):
+            syvyys = len(Path(hak).relative_to(self.juuri).parts)
+            alihak[:] = sorted(d for d in alihak
+                               if d not in OHITETTAVAT and not d.startswith(".")
+                               and syvyys < HAKUSYVYYS)
+            for n in sorted(nimet):
+                if n.lower() in TIEDOSTONIMET:
+                    loydetyt.append(Path(hak, n))
+        tulos = []
+        for p in loydetyt:
+            suht = p.relative_to(self.juuri).as_posix()
+            try:
+                doc = jasenna(p.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError):
+                continue
+            testit = doc["testit"]
+            tulos.append({
+                "polku": suht,
+                "projekti": suht.split("/")[0] if "/" in suht else "",
+                "nimi": doc["nimi"] or p.name,
+                "yhteensa": len(testit),
+                "tehty": sum(t["tehty"] for t in testit),
+                "muokattu": int(p.stat().st_mtime),
+            })
+        tulos.sort(key=lambda t: -t["muokattu"])
+        return tulos
+
+    def _polku(self, suht):
+        p = (self.juuri / suht).resolve()
+        if self.juuri not in p.parents or p.name.lower() not in TIEDOSTONIMET:
+            raise PermissionError(suht)
+        return p
+
+    def lue(self, suht):
+        p = self._polku(suht)
+        teksti = p.read_text(encoding="utf-8")
+        doc = jasenna(teksti)
+        return {
+            "polku": suht,
+            "nimi": doc["nimi"] or p.name,
+            "versio": hashlib.sha1(teksti.encode()).hexdigest()[:12],
+            "testit": [julkinen(t) for t in doc["testit"]],
+        }
+
+    def muokkaa(self, suht, rivi, otsikko, muutos):
+        with self.lukko:
+            p = self._polku(suht)
+            teksti = p.read_text(encoding="utf-8")
+            testi = etsi(jasenna(teksti)["testit"], rivi, otsikko)
+            if testi is None:
+                raise LookupError(otsikko)
+            uusi = muutos(teksti, testi)
+            _kirjoita(p, uusi)
+        return self.lue(suht)
+
+
+def _kirjoita(polku, teksti):
+    """Atominen korvaus, säilyttää oikeudet."""
+    tila = polku.stat().st_mode
+    fd, tmp = tempfile.mkstemp(dir=polku.parent, prefix=".testikirja-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(teksti)
+        os.chmod(tmp, tila & 0o7777)
+        os.replace(tmp, polku)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def tee_kasittelija(kirja, staattinen):
+    class Kasittelija(BaseHTTPRequestHandler):
+        server_version = "Testikirja"
+
+        def log_message(self, fmt, *args):
+            if os.environ.get("TESTIKIRJA_LOKI"):
+                super().log_message(fmt, *args)
+
+        def _json(self, data, tila=HTTPStatus.OK):
+            body = json.dumps(data, ensure_ascii=False).encode()
+            self.send_response(tila)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _virhe(self, tila, viesti):
+            self._json({"virhe": viesti}, tila)
+
+        def do_GET(self):
+            url = urlparse(self.path)
+            q = parse_qs(url.query)
+            try:
+                if url.path in ("/", "/index.html"):
+                    body = (staattinen / "index.html").read_bytes()
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                elif url.path == "/api/tiedostot":
+                    self._json(kirja.tiedostot())
+                elif url.path == "/api/tiedosto":
+                    self._json(kirja.lue(q["polku"][0]))
+                else:
+                    self._virhe(HTTPStatus.NOT_FOUND, "ei löydy")
+            except (KeyError, PermissionError, FileNotFoundError):
+                self._virhe(HTTPStatus.NOT_FOUND, "tiedostoa ei löydy")
+
+        def do_POST(self):
+            url = urlparse(self.path)
+            try:
+                pituus = int(self.headers.get("Content-Length", 0))
+                data = json.loads(self.rfile.read(pituus) or b"{}")
+                polku, rivi, otsikko = data["polku"], int(data["rivi"]), data["otsikko"]
+                if url.path == "/api/rasti":
+                    tehty = bool(data["tehty"])
+                    tulos = kirja.muokkaa(polku, rivi, otsikko,
+                                          lambda t, x: aseta_rasti(t, x, tehty))
+                elif url.path == "/api/huomio":
+                    teksti = str(data["teksti"])[:2000]
+                    tulos = kirja.muokkaa(polku, rivi, otsikko,
+                                          lambda t, x: lisaa_huomio(t, x, teksti))
+                else:
+                    return self._virhe(HTTPStatus.NOT_FOUND, "ei löydy")
+                self._json(tulos)
+            except LookupError:
+                self._virhe(HTTPStatus.CONFLICT,
+                            "testiä ei löytynyt — tiedostoa on muokattu, lataa uudelleen")
+            except (KeyError, ValueError, json.JSONDecodeError) as e:
+                self._virhe(HTTPStatus.BAD_REQUEST, f"virheellinen pyyntö: {e}")
+            except (PermissionError, FileNotFoundError):
+                self._virhe(HTTPStatus.NOT_FOUND, "tiedostoa ei löydy")
+            except OSError as e:
+                self._virhe(HTTPStatus.INTERNAL_SERVER_ERROR, f"kirjoitus epäonnistui: {e}")
+
+    return Kasittelija
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ali = ap.add_subparsers(dest="komento", required=True)
+    p = ali.add_parser("palvele", help="käynnistä web-käyttöliittymä")
+    p.add_argument("--juuri", default=os.environ.get("TESTIKIRJA_JUURI", "."))
+    p.add_argument("--osoite", default=os.environ.get("TESTIKIRJA_OSOITE", "0.0.0.0"))
+    p.add_argument("--portti", type=int, default=int(os.environ.get("TESTIKIRJA_PORTTI", 8765)))
+    t = ali.add_parser("tarkista", help="tarkista testitiedoston muoto")
+    t.add_argument("tiedostot", nargs="+")
+    a = ap.parse_args(argv)
+
+    if a.komento == "tarkista":
+        virheita = False
+        for f in a.tiedostot:
+            doc, varoitukset = tarkista(f)
+            tehty = sum(x["tehty"] for x in doc["testit"])
+            print(f"{f}: {len(doc['testit'])} testiä, {tehty} tehty")
+            for v in varoitukset:
+                print(f"  {v}")
+            virheita |= bool(varoitukset)
+        return 1 if virheita else 0
+
+    kirja = Kirja(a.juuri)
+    staattinen = Path(__file__).resolve().parent / "static"
+    palvelin = ThreadingHTTPServer((a.osoite, a.portti), tee_kasittelija(kirja, staattinen))
+    print(f"Testikirja: http://{a.osoite}:{a.portti}/  (juuri {kirja.juuri})", flush=True)
+    try:
+        palvelin.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -6,7 +6,14 @@ testit listana ja kirjoittaa rastit ja päivätyt huomiot **suoraan samaan
 tiedostoon**. Tulokset kulkevat siis versionhallinnassa koodin mukana, eikä
 erillistä tietokantaa ole.
 
-Tiedostomuoto: [MUOTO.md](MUOTO.md).
+Tiedostomuoto: [MUOTO.md](MUOTO.md). Vaatii vain Pythonin (3.10+, pelkkä
+standardikirjasto) tai Dockerin.
+
+> **In English:** a phone-friendly checklist for manual tests. It finds the
+> `TESTIT.md` and `tests.md` files in your projects, shows the tests as a list
+> and writes checkmarks and dated notes back into the same Markdown file, so
+> the results stay in version control with the code. The UI and the file
+> format are in Finnish.
 
 ## Käynnistys
 

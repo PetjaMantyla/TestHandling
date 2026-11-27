@@ -1,75 +1,78 @@
 # Testikirja
 
-Käsin ajettavien testien läpikäynti puhelimella. Testikirja etsii
-projektihakemistosta kaikki `TESTIT.md`- ja `tests.md`-tiedostot, näyttää
-testit listana ja kirjoittaa rastit ja päivätyt huomiot **suoraan samaan
-tiedostoon**. Tulokset kulkevat siis versionhallinnassa koodin mukana, eikä
-erillistä tietokantaa ole.
+*Suomeksi: [README_FI.md](README_FI.md)*
 
-Tiedostomuoto: [MUOTO.md](MUOTO.md). Vaatii vain Pythonin (3.10+, pelkkä
-standardikirjasto) tai Dockerin.
+A phone-friendly checklist for manual tests. Testikirja ("test book") finds
+every `TESTIT.md` and `tests.md` file under a projects folder, shows the
+tests as a list and writes checkmarks and dated notes **straight back into
+the same file**. The results travel with the code in version control; there
+is no separate database.
 
-> **In English:** a phone-friendly checklist for manual tests. It finds the
-> `TESTIT.md` and `tests.md` files in your projects, shows the tests as a list
-> and writes checkmarks and dated notes back into the same Markdown file, so
-> the results stay in version control with the code. The UI and the file
-> format are in Finnish.
+File format: [FORMAT.md](FORMAT.md). Needs only Python (3.10+, standard
+library only) or Docker. The user interface and the note format are in
+Finnish.
 
-## Käynnistys
+## Starting
 
 ```bash
 docker compose up -d --build
 ```
 
-Avaa puhelimella `http://<koneen-ip>:8765/`. Oletuksena etsitään
-`~/code`:sta; toisen hakemiston saa `.env`-tiedostolla:
+Open `http://<machine-ip>:8765/` on your phone. By default `~/code` is
+searched; another folder can be set in a `.env` file:
 
 ```
-PROJEKTIT=/polku/projekteihin
+PROJEKTIT=/path/to/projects
 PORTTI=8765
 UID=1000
 GID=1000
 ```
 
-Ilman Dockeria: `python3 testikirja.py palvele --juuri ~/code`.
+Without Docker: `python3 testikirja.py palvele --juuri ~/code`.
 
-## Käyttö
+## Use
 
-- **Ruutu** merkitsee testin tehdyksi tai avoimeksi. Ilmoituksen *Kumoa*
-  perii muutoksen viiden sekunnin ajan.
-- **ⓘ Tausta** näyttää osion alun kappaleet: mitä testi tarkistaa ja miksi.
-- **＋ Huomio** lisää testin alle rivin `*25.11.2026: teksti*`. Valinnalla
-  *Merkitse samalla tehdyksi* testin voi kuitata samalla kertaa. Keskeneräinen
-  huomio säilyy, jos arkki suljetaan vahingossa.
-- **Avoimet / Kaikki / Tehdyt**, haku ja laitemerkinnät (`[TI]`, `[SIM]`…)
-  rajaavat listaa. Valinta muistetaan tiedostokohtaisesti.
-- Sivu hakee tiedoston uudelleen kun se tulee näkyviin ja 30 s välein, joten
-  editorissa tehdyt muutokset näkyvät.
+- **The box** marks a test done or open. *Kumoa* (undo) in the notice
+  reverts the change for five seconds.
+- **ⓘ Tausta** (background) shows the paragraphs at the start of the
+  section: what the test checks and why.
+- **＋ Huomio** (note) adds the line `*25.11.2026: text*` under the test.
+  With *Merkitse samalla tehdyksi* (mark done at the same time) the test is
+  ticked in the same step. An unfinished note is kept if the sheet is closed
+  by accident.
+- **Avoimet / Kaikki / Tehdyt** (open / all / done), search and the hardware
+  tags (`[TI]`, `[SIM]`…) narrow the list. The choice is remembered per file.
+- The page reloads the file when it becomes visible and every 30 s, so edits
+  made in an editor show up.
 
-Muutokset jäävät projektin työhakemistoon commitoimatta — commitoi ne
-normaalisti testisession jälkeen.
+Changes are left uncommitted in the project's working tree — commit them as
+usual after a test session.
 
-## Tarkistus
+## Checking a file
 
 ```bash
-python3 testikirja.py tarkista ~/code/projekti/docs/TESTIT.md
+python3 testikirja.py tarkista ~/code/project/docs/TESTIT.md
 ```
 
-Kertoo testien määrän ja varoittaa rakenteesta, joka voisi ohjata rastin
-väärään testiin (kaksi samannimistä testiä samassa kohdassa), sarkaimista ja
-väärästä päivämäärämuodosta.
+Prints the number of tests and warns about structure that could send a
+checkmark to the wrong test (two tests with the same name in the same
+place), tabs and a wrong date format.
 
-## Rajoitukset
+## Limitations
 
-- Ei kirjautumista: tarkoitettu lähiverkkoon. Älä avaa porttia internetiin —
-  kuka tahansa verkossa voi muokata testitiedostoja.
-- Huomioita ei voi muokata eikä poistaa käyttöliittymästä; tee se editorissa.
-- Testi tunnistetaan rivinumerosta ja otsikosta. Jos tiedostoa muokataan
-  samaan aikaan ja otsikko muuttuu, muokkaus hylätään ja sivu pyytää
-  lataamaan uudelleen.
+- No login: meant for a local network. Do not open the port to the
+  internet — anyone on the network can edit the test files.
+- Notes cannot be edited or removed in the user interface; do it in an
+  editor.
+- A test is identified by its line number and title. If the file is edited
+  at the same time and the title changes, the edit is refused and the page
+  asks to reload.
 
-## Kehitys
+## Development
 
 ```bash
 python3 -m unittest discover -s tests
 ```
+
+Every document is in two languages: English (`README.md`, `FORMAT.md`) and
+Finnish (`README_FI.md`, `FORMAT_FI.md`). Change both together.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Testikirja: käsin ajettavien testien läpikäynti selaimessa.
 
-Lukee projektien TESTIT.md- ja tests.md-tiedostot (muoto: MUOTO.md), näyttää
+Lukee projektien TESTIT.md- ja tests.md-tiedostot (muoto: FORMAT_FI.md), näyttää
 ne puhelimelle sopivana listana ja kirjoittaa rastit ja päivätyt huomiot
 takaisin samaan tiedostoon.
 

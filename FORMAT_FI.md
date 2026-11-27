@@ -1,5 +1,7 @@
 # Testitiedoston vakiomuoto
 
+*In English: [FORMAT.md](FORMAT.md)*
+
 Jokaisen projektin käsin ajettavat testit ovat yhdessä Markdown-tiedostossa,
 jonka nimi on `TESTIT.md` tai `tests.md` (kirjainkoolla ei väliä). Testikirja
 löytää tiedoston mistä tahansa projektin hakemistosta ja kirjoittaa rastit ja
@@ -44,7 +46,7 @@ Tarkista tiedosto: `python3 testikirja.py tarkista polku/TESTIT.md`
    huomio näkyy samalla tavalla.
 
 9. **Tausta osion alussa.** Otsikon alla olevat tavalliset kappaleet (ei
-   listoja, taulukoita eikä sisennettyjä rivejä) ovat osion taustaa. Testikirja
+   listoja, taulukoita, sisennettyjä rivejä eikä vaakaviivoja `---`) ovat osion taustaa. Testikirja
    näyttää ne jokaisen osion testin **ⓘ Tausta** -napin takana. Kirjoita sinne,
    mitä testi tarkistaa ja miksi: mikä vika korjattiin, missä commitissa,
    millä tiedoilla se on jo kokeiltu ja mitä on vielä kokeilematta. Kuittaajan

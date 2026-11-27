@@ -11,6 +11,14 @@ Every document exists in English and in Finnish:
 |---|---|
 | `README.md` | `README_FI.md` |
 | `FORMAT.md` | `FORMAT_FI.md` |
+| `agents/CLAUDE.md` | `agents/CLAUDE_FI.md` |
+| `agents/AGENTS.md` | `agents/AGENTS_FI.md` |
+
+The files in `agents/` are instructions for agents in *other* projects, to be
+installed into the user's environment (README: "Instructions for AI
+agents"); they are not instructions for working on this repository.
+`CLAUDE.md` and `AGENTS.md` in `agents/` have the same content apart from
+their first comment. A change to the test practice goes into all four.
 
 - A new document gets both versions: `NAME.md` in English and `NAME_FI.md`
   in Finnish, each linking to the other on its first lines.

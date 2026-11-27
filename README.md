@@ -58,6 +58,29 @@ Prints the number of tests and warns about structure that could send a
 checkmark to the wrong test (two tests with the same name in the same
 place), tabs and a wrong date format.
 
+## Instructions for AI agents
+
+The folder `agents/` has ready instructions for an AI coding agent: how to
+write tests in this format, what belongs in the test file and when tests
+must be reopened. **They work only when installed into your environment** —
+the agent reads them from its own instruction file, not from this
+repository.
+
+| Agent | File | Install into |
+|---|---|---|
+| Claude Code | `agents/CLAUDE.md` (Finnish `CLAUDE_FI.md`) | `~/.claude/CLAUDE.md` (all projects) or a project's `CLAUDE.md` |
+| Codex and other agents that read `AGENTS.md` | `agents/AGENTS.md` (Finnish `AGENTS_FI.md`) | e.g. `~/.codex/AGENTS.md` (all projects) or a project's `AGENTS.md` |
+
+For example, for Claude Code in all projects:
+
+```bash
+cat ~/code/Testikirja/agents/CLAUDE.md >> ~/.claude/CLAUDE.md
+```
+
+The instructions assume Testikirja is checked out in `~/code/Testikirja`;
+change the paths if it is elsewhere. After pulling a new version, replace
+the old section in your file instead of appending a second one.
+
 ## Limitations
 
 - **One person, one working copy.** Testikirja writes into the working tree

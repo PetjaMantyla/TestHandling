@@ -1,0 +1,45 @@
+<!-- Testikirja: ohje tekoälyagentille. Asenna se ympäristöösi, ei tähän
+     repoon: ks. README_FI.md, "Ohje tekoälyagenteille". In English:
+     CLAUDE.md. -->
+
+## Käsin ajettavat testit (Testikirja)
+
+Jokaisen projektin käsin (raudalla, palvelimella, puhelimella) ajettavat
+testit ovat yhdessä tiedostossa `TESTIT.md` tai `tests.md` projektin
+kansiossa, jotta Testikirja (https://github.com/PetjaMantyla/TestHandling,
+kloonattuna `~/code/Testikirja`) löytää ne. Muoto on Testikirjan
+`FORMAT_FI.md`:ssä (englanniksi `FORMAT.md`); lue se ennen kuin lisäät
+testejä.
+
+- Yksi testi = yksi `- [ ]`-valintaruutu; otsikko `**[MERKINTÄ] Nimi.**`
+- Vaiheet numeroituna, odotettu tulos sisennettynä valintaruutuna vaiheen alla
+- Huomio testin alle sisennettynä kursiivina: `*25.11.2026: teksti*`
+- Osion alkuun tausta tavallisina kappaleina (`FORMAT_FI.md` kohta 9): mitä
+  testi tarkistaa ja miksi, mikä vika korjattiin ja missä commitissa, mitä on
+  jo kokeiltu ja miltä oikea tulos näyttää. Testikirja näyttää sen ⓘ Tausta
+  -napista, ja kuittaajan pitää pystyä päättämään tulos ilman muistikuvia.
+- `[x]` vasta kun testi on ajettu ja tulos vastasi odotusta
+- Jos projektissa ei ole testitiedostoa ja syntyy jotain mitä ei voi todeta
+  kääntämällä, luo tiedosto tähän muotoon
+
+**Mitä tiedostoon kuuluu.** Vain testit, joihin tarvitaan käyttäjä: oikea
+rauta, puhelin ja kamera, ohjelmien ikkunat työasemalla, toinen
+käyttöjärjestelmä, ulkoasu tai oikean palvelimen ylläpitotoimet. Minkä voi
+todeta automaattitestillä, tarkistusskriptillä tai itse selaimessa tai
+palvelimelta lukien, tehdään niin. Itse tarkistettu kirjataan päivättynä
+huomiona, ei avoimena valintaruutuna.
+
+**Kun testejä lisätään,** kerro käyttäjälle vastauksessa, mitkä testit
+lisättiin ja miksi niitä ei voi tarkistaa koneellisesti.
+
+**Kriittiset testit uudelleen muutoksen jälkeen.** Jos koodimuutos vaikuttaa
+käyttäjän jo kuittaamaan kriittiseen testiin (esim. turvallisuus, liikkeet ja
+moottorit, tietojen tallennus tai menetys, rahat ja saldot, käyttöoikeudet),
+avaa testi uudelleen: vaihda `[x]` → `[ ]` ja lisää sen alle huomio
+`*pp.kk.vvvv: avattu uudelleen, koska <muutos> (<commit>).*`. Kerro avatut
+testit käyttäjälle samassa vastauksessa. Jos et ole varma, vaikuttaako
+muutos, avaa testi mieluummin kuin jätä auki kysymys.
+
+Tarkista muoto: `python3 ~/code/Testikirja/testikirja.py tarkista <tiedosto>`.
+Käyttäjä kuittaa testit puhelimella Testikirjalla, joka kirjoittaa rastit ja
+huomiot suoraan tiedostoon, joten älä keksi muita huomiomuotoja.

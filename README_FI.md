@@ -55,6 +55,28 @@ Kertoo testien määrän ja varoittaa rakenteesta, joka voisi ohjata rastin
 väärään testiin (kaksi samannimistä testiä samassa kohdassa), sarkaimista ja
 väärästä päivämäärämuodosta.
 
+## Ohje tekoälyagenteille
+
+Kansiossa `agents/` on valmis ohje tekoälyagentille: miten testit kirjoitetaan
+tähän muotoon, mitä testitiedostoon kuuluu ja milloin testit pitää avata
+uudelleen. **Ohje toimii vain, kun se asennetaan ympäristöön** — agentti
+lukee sen omasta ohjetiedostostaan, ei tästä reposta.
+
+| Agentti | Tiedosto | Asennetaan |
+|---|---|---|
+| Claude Code | `agents/CLAUDE_FI.md` (englanniksi `CLAUDE.md`) | `~/.claude/CLAUDE.md` (kaikki projektit) tai projektin `CLAUDE.md` |
+| Codex ja muut `AGENTS.md`:tä lukevat agentit | `agents/AGENTS_FI.md` (englanniksi `AGENTS.md`) | esim. `~/.codex/AGENTS.md` (kaikki projektit) tai projektin `AGENTS.md` |
+
+Esimerkiksi Claude Codelle kaikkiin projekteihin:
+
+```bash
+cat ~/code/Testikirja/agents/CLAUDE_FI.md >> ~/.claude/CLAUDE.md
+```
+
+Ohje olettaa, että Testikirja on kloonattu kansioon `~/code/Testikirja`;
+muuta polut, jos se on muualla. Kun haet uuden version, korvaa vanha kohta
+tiedostossasi äläkä lisää toista perään.
+
 ## Rajoitukset
 
 - **Yksi käyttäjä, yksi työkopio.** Testikirja kirjoittaa sen koneen

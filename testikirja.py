@@ -41,6 +41,8 @@ RE_MERKINTA = re.compile(r"^\[([^\]]+)\]\s*(.*)$", re.S)
 RE_HUOMIO = re.compile(
     r"(?<![*\\])\*(\d{1,2}\.\d{1,2}\.\d{4}):\s*(.*?)(?<![*\\])\*(?!\*)(?=\s|$)", re.S)
 RE_HUOMIO_VAARA_PVM = re.compile(r"(?<!\*)\*(\d{4}-\d{2}-\d{2}):")
+# Vaakaviiva (---, ***, ___) erottaa osioita; se ei ole taustaa.
+RE_VAAKAVIIVA = re.compile(r"^ {0,3}([-*_])( *\1){2,} *$")
 
 
 def sisennys(rivi):
@@ -84,7 +86,8 @@ def jasenna(teksti):
             continue
         m = RE_LISTA.match(rivi)
         if not m:
-            if rivi.strip() and not rivi.startswith((" ", "\t", "|", ">", "<", "*(")):
+            if (rivi.strip() and not rivi.startswith((" ", "\t", "|", ">", "<", "*("))
+                    and not RE_VAAKAVIIVA.match(rivi)):
                 kappale.append(rivi.strip())
             else:
                 _paata_kappale(taustat, kappale)

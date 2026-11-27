@@ -70,6 +70,8 @@ valkoisen laatikon päällä.
 
 Korjattu `abc123`:ssa.
 
+---
+
 1. Avaa profiili.
    - [ ] Mitat valkoisina.
 

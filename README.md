@@ -60,6 +60,15 @@ place), tabs and a wrong date format.
 
 ## Limitations
 
+- **One person, one working copy.** Testikirja writes into the working tree
+  of the machine it runs on and never commits. Results reach the remote
+  repository only when someone commits and pushes them, under their own
+  name. It does not record who ticked a test or wrote a note, so several
+  people testing the same project each need their own copy and must commit
+  and push themselves.
+- **A tick means "done once".** `[x]` does not tell for which version the
+  test passed. Tag the commit when a test round is finished, and reopen the
+  critical tests for the next release.
 - No login: meant for a local network. Do not open the port to the
   internet — anyone on the network can edit the test files.
 - Notes cannot be edited or removed in the user interface; do it in an
@@ -67,6 +76,24 @@ place), tabs and a wrong date format.
 - A test is identified by its line number and title. If the file is edited
   at the same time and the title changes, the edit is refused and the page
   asks to reload.
+
+## Future work: testing together
+
+Several people on the same project, each with their own GitHub account, with
+the results still in the Markdown file in git (no separate database):
+
+1. **One shared Testikirja** on a server everyone reaches over a VPN
+   (e.g. Tailscale or WireGuard).
+2. **Who did it:** a name or login, recorded in ticks and notes, e.g.
+   `*28.11.2026 Name: text*`.
+3. **Automatic commit and push** at the end of a test session or every few
+   minutes, with the person who ticked as the commit author and one service
+   account as the committer.
+4. **Branch protection** to match: an exception for the service account, or
+   it opens a pull request of its changes.
+
+Test runs per version with their own history and reports would need a test
+management tool with a database instead; that is out of scope.
 
 ## Development
 

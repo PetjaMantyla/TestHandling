@@ -57,12 +57,38 @@ väärästä päivämäärämuodosta.
 
 ## Rajoitukset
 
+- **Yksi käyttäjä, yksi työkopio.** Testikirja kirjoittaa sen koneen
+  työkansioon, jossa se pyörii, eikä commitoi itse. Tulokset päätyvät
+  etärepoon vasta, kun joku commitoi ja pushaa ne omissa nimissään. Se ei
+  kirjaa, kuka rastin tai huomion teki, joten jos samaa projektia testaa
+  useampi henkilö, jokainen tarvitsee oman kopion ja commitoi ja pushaa itse.
+- **Rasti tarkoittaa "tehty kerran".** `[x]` ei kerro, mille versiolle testi
+  meni läpi. Tee testikierroksen valmistuttua commitille tagi ja avaa
+  kriittiset testit uudelleen seuraavaa julkaisua varten.
 - Ei kirjautumista: tarkoitettu lähiverkkoon. Älä avaa porttia internetiin —
   kuka tahansa verkossa voi muokata testitiedostoja.
 - Huomioita ei voi muokata eikä poistaa käyttöliittymästä; tee se editorissa.
 - Testi tunnistetaan rivinumerosta ja otsikosta. Jos tiedostoa muokataan
   samaan aikaan ja otsikko muuttuu, muokkaus hylätään ja sivu pyytää
   lataamaan uudelleen.
+
+## Jatkokehitys: yhteistestaus
+
+Useampi henkilö samassa projektissa, jokaisella oma GitHub-tunnus, ja
+tulokset edelleen Markdown-tiedostossa gitissä (ei erillistä tietokantaa):
+
+1. **Yksi yhteinen Testikirja** palvelimella, jolle kaikki pääsevät VPN:n
+   kautta (esim. Tailscale tai WireGuard).
+2. **Kuka teki:** nimi tai kirjautuminen, joka kirjataan rasteihin ja
+   huomioihin, esim. `*28.11.2026 Nimi: teksti*`.
+3. **Automaattinen commit ja push** testisession lopuksi tai muutaman
+   minuutin välein: commitin tekijäksi rastin tehnyt henkilö, pushaajaksi
+   yksi palvelutunnus.
+4. **Haaran suojaus** sen mukaan: poikkeus palvelutunnukselle, tai se tekee
+   muutoksistaan pull requestin.
+
+Versiokohtaiset testiajot omine historioineen ja raportteineen vaatisivat
+sen sijaan testienhallintatyökalun ja tietokannan; ne eivät kuulu tähän.
 
 ## Kehitys
 

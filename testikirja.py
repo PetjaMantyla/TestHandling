@@ -57,6 +57,9 @@ def jasenna(teksti):
     vaiheet = []            # [(sisennys, teksti)] — numeroidut ja muut listat
     nimi = None
     koodissa = False
+    # Osion tausta: otsikon alla olevat tavalliset kappaleet (ei listoja).
+    taustat = [[]]          # osio → kappaleet; osio vaihtuu jokaisella otsikolla
+    kappale = []
     i = 0
     while i < len(rivit):
         rivi = rivit[i]
@@ -69,18 +72,25 @@ def jasenna(teksti):
             continue
         m = RE_OTSIKKO.match(rivi)
         if m and not rivi.startswith(" "):
+            _paata_kappale(taustat, kappale)
             taso = len(m.group(1))
             if taso == 1 and nimi is None:
                 nimi = m.group(2)
             else:
                 otsikot = [o for o in otsikot if o[0] < taso] + [(taso, m.group(2))]
             vaiheet = []
+            taustat.append([])
             i += 1
             continue
         m = RE_LISTA.match(rivi)
         if not m:
+            if rivi.strip() and not rivi.startswith((" ", "\t", "|", ">", "<", "*(")):
+                kappale.append(rivi.strip())
+            else:
+                _paata_kappale(taustat, kappale)
             i += 1
             continue
+        _paata_kappale(taustat, kappale)
         oma = len(m.group(1).expandtabs(4))
         # jatkorivit: sisennetty syvemmälle, ei uusi listarivi samalla tai
         # matalammalla tasolla, ei tyhjä
@@ -102,8 +112,16 @@ def jasenna(teksti):
             i = loppu + 1
             continue
         testit.append(_testi(i, loppu, m, runko, otsikot, vaiheet, rivit))
+        testit[-1]["tausta"] = taustat[-1]  # sama lista: myöhemmät kappaleet tulevat mukaan
         i = loppu + 1
+    _paata_kappale(taustat, kappale)
     return {"nimi": nimi, "testit": testit}
+
+
+def _paata_kappale(taustat, kappale):
+    if kappale:
+        taustat[-1].append(_yhdista(" ".join(kappale)))
+        kappale.clear()
 
 
 def _testi(alku, loppu, m, runko, otsikot, vaiheet, rivit):

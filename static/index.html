@@ -71,6 +71,9 @@ code { font: 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background
 .huomiot { grid-column: 2; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .huomio { background: var(--huomio); border: 1px solid var(--huomio-reuna); border-radius: 8px; padding: 6px 9px; font-size: 14px; overflow-wrap: anywhere; }
 .huomio b.pvm { font-weight: 600; margin-right: 6px; font-size: 12.5px; color: var(--himmea); }
+.tausta { grid-column: 2; background: var(--pinta2); border-radius: 8px; padding: 8px 10px; font-size: 14px; overflow-wrap: anywhere; }
+.tausta p + p { margin-top: 6px; }
+.nappi[aria-expanded="true"] { border-color: var(--korostus); }
 .toiminnot { grid-column: 2; display: flex; gap: 8px; margin-top: 4px; }
 .nappi { border: 1px solid var(--reuna); background: var(--pinta); border-radius: 9px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
 .nappi:active { background: var(--pinta2); }
@@ -120,7 +123,7 @@ textarea { width: 100%; min-height: 120px; resize: vertical; padding: 10px; bord
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
-const tila = { tiedosto: null, suodin: "avoimet", merkit: new Set(), haku: "", auki: new Set() };
+const tila = { tiedosto: null, suodin: "avoimet", merkit: new Set(), haku: "", auki: new Set(), tausta: new Set() };
 
 function muisti(avain, arvo) {
   try {
@@ -300,7 +303,8 @@ function kortti(t) {
       ${t.kuvaus ? `<div class="kuvaus ${tila.auki.has(k) ? "auki" : ""}" data-toiminto="kuvaus">${md(t.kuvaus)}</div>` : ""}
     </div>
     ${t.huomiot.length ? `<div class="huomiot">${t.huomiot.map(h => `<div class="huomio"><b class="pvm">${esc(h.pvm)}</b>${md(h.teksti)}</div>`).join("")}</div>` : ""}
-    <div class="toiminnot"><button class="nappi" data-toiminto="huomio">＋ Huomio</button></div>
+    ${t.tausta.length && tila.tausta.has(k) ? `<div class="tausta">${t.tausta.map(p => `<p>${md(p)}</p>`).join("")}</div>` : ""}
+    <div class="toiminnot"><button class="nappi" data-toiminto="huomio">＋ Huomio</button>${t.tausta.length ? `<button class="nappi" data-toiminto="tausta" aria-expanded="${tila.tausta.has(k)}">ⓘ Tausta</button>` : ""}</div>
   </div>`;
 }
 
@@ -377,6 +381,11 @@ $("#sisalto").addEventListener("click", e => {
   const toiminto = b.dataset.toiminto;
   if (toiminto === "rasti") asetaRasti(t, !t.tehty);
   else if (toiminto === "huomio") avaaHuomio(t);
+  else if (toiminto === "tausta") {
+    const k = avain(t);
+    tila.tausta.has(k) ? tila.tausta.delete(k) : tila.tausta.add(k);
+    piirra();
+  }
   else if (toiminto === "kuvaus") {
     const k = avain(t);
     tila.auki.has(k) ? tila.auki.delete(k) : tila.auki.add(k);

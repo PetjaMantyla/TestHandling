@@ -43,6 +43,13 @@ Tarkista tiedosto: `python3 testikirja.py tarkista polku/TESTIT.md`
    Testikirja lisää huomiot tässä muodossa; käsin kirjoitettu samanlainen
    huomio näkyy samalla tavalla.
 
+9. **Tausta osion alussa.** Otsikon alla olevat tavalliset kappaleet (ei
+   listoja, taulukoita eikä sisennettyjä rivejä) ovat osion taustaa. Testikirja
+   näyttää ne jokaisen osion testin **ⓘ Tausta** -napin takana. Kirjoita sinne,
+   mitä testi tarkistaa ja miksi: mikä vika korjattiin, missä commitissa,
+   millä tiedoilla se on jo kokeiltu ja mitä on vielä kokeilematta. Kuittaajan
+   pitää pystyä päättämään tulos ilman muistikuvia.
+
 ## Esimerkki
 
 ```markdown

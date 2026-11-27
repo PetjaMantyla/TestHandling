@@ -56,6 +56,36 @@ class Jasennys(unittest.TestCase):
         self.assertEqual(t[0]["osio"], ["Odottaa", "Asetukset (20.11.2026)"])
 
 
+    def test_osion_tausta(self):
+        teksti = """# T
+
+## A
+
+Yläosion kappale ei kuulu alaosiolle.
+
+### Kuvat (13.11.2026)
+
+Aluksi tummalla teemalla teksti oli mustaa
+valkoisen laatikon päällä.
+
+Korjattu `abc123`:ssa.
+
+1. Avaa profiili.
+   - [ ] Mitat valkoisina.
+
+### Ilman taustaa
+
+- [ ] Testi.
+"""
+        t = k.jasenna(teksti)["testit"]
+        self.assertEqual(t[0]["tausta"], [
+            "Aluksi tummalla teemalla teksti oli mustaa valkoisen laatikon päällä.",
+            "Korjattu `abc123`:ssa.",
+        ])
+        self.assertEqual(t[1]["tausta"], [])
+        self.assertEqual(k.jasenna(SOVELLUS)["testit"][0]["tausta"], [])
+
+
 class Muokkaus(unittest.TestCase):
     def test_rasti_muuttaa_vain_ruudun(self):
         t = k.jasenna(LAITE)["testit"][1]

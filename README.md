@@ -30,6 +30,7 @@ Ilman Dockeria: `python3 testikirja.py palvele --juuri ~/code`.
 
 - **Ruutu** merkitsee testin tehdyksi tai avoimeksi. Ilmoituksen *Kumoa*
   perii muutoksen viiden sekunnin ajan.
+- **ⓘ Tausta** näyttää osion alun kappaleet: mitä testi tarkistaa ja miksi.
 - **＋ Huomio** lisää testin alle rivin `*25.11.2026: teksti*`. Valinnalla
   *Merkitse samalla tehdyksi* testin voi kuitata samalla kertaa. Keskeneräinen
   huomio säilyy, jos arkki suljetaan vahingossa.

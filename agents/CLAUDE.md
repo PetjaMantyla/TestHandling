@@ -18,6 +18,12 @@ Testikirja (https://github.com/PetjaMantyla/TestHandling, checked out in
   commit, what has already been tried and what a right result looks like.
   Testikirja shows it behind the ⓘ Tausta button, and whoever ticks the test
   must be able to decide the result without remembering the history.
+- Every section with open tests has a `**Done when:**` paragraph (`FORMAT.md`
+  rule 10; `**Valmis, kun:**` in Finnish files): what must be seen for the
+  test to pass and when it fails; with which data (a test copy or
+  production) and what may change in production; what is cleaned up. If the
+  result already shows in production data, write it as a dated note with the
+  evidence.
 - `[x]` only when the test was run and the result matched what was expected
 - If a project has no test file and something comes up that a build cannot
   show, create the file in this format

@@ -53,6 +53,20 @@ Check a file: `python3 testikirja.py tarkista path/TESTIT.md`
    been tried and what is still untried. Whoever ticks the test must be able
    to decide the result without remembering the history.
 
+10. **Done when.** Every section with open tests has a paragraph in its
+    background that starts with `**Done when:**` (in Finnish files
+    `**Valmis, kun:**`). It tells:
+    - exactly what must be seen for the test to pass, and when the result is
+      a fail;
+    - with which data the test is run (a test copy or production) and what
+      may change in production;
+    - what is cleaned up after the test.
+
+    Testikirja shows it always visible at the start of the section and in the
+    note sheet. `tarkista` lists the sections that lack it. If the result of a
+    test already shows in production data, write that as a dated note with
+    the evidence (e.g. item numbers and the date).
+
 ## Example
 
 ```markdown
@@ -64,6 +78,9 @@ Check a file: `python3 testikirja.py tarkista path/TESTIT.md`
 | **[HW]** | Board connected |
 
 ## A. Link
+
+**Done when:** the packet counter grows during a 10-minute run and no CRC
+errors pile up. Run on a test board; the production unit is not touched.
 
 - [x] **[HW] Packets get through.** The received count in diagnostics grows
       and no CRC errors pile up.

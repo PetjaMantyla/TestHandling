@@ -52,6 +52,19 @@ Tarkista tiedosto: `python3 testikirja.py tarkista polku/TESTIT.md`
    millä tiedoilla se on jo kokeiltu ja mitä on vielä kokeilematta. Kuittaajan
    pitää pystyä päättämään tulos ilman muistikuvia.
 
+10. **Valmis, kun.** Jokaisella osiolla, jossa on avoimia testejä, on taustassa
+    kappale, joka alkaa `**Valmis, kun:**`. Se kertoo:
+    - mitä täsmälleen pitää nähdä, jotta testi menee läpi, ja milloin tulos on
+      hylätty;
+    - millä datalla testi tehdään (testikopio vai tuotanto) ja mitä
+      tuotannossa saa muuttua;
+    - mitä testin jälkeen siivotaan.
+
+    Testikirja näyttää kohdan aina näkyvissä osion alussa ja huomion
+    kirjoitusikkunassa. `tarkista` mainitsee osiot, joilta se puuttuu. Jos
+    testin tulos näkyy jo tuotannon datasta, kirjaa se päivättynä huomiona
+    todisteineen (esim. nimikenumerot ja päivä).
+
 ## Esimerkki
 
 ```markdown
@@ -63,6 +76,9 @@ Tarkista tiedosto: `python3 testikirja.py tarkista polku/TESTIT.md`
 | **[RAUTA]** | Kortti kytkettynä |
 
 ## A. Yhteys
+
+**Valmis, kun:** pakettilaskuri kasvaa 10 minuutin ajon ajan eikä
+CRC-virheitä kerry. Ajetaan testikortilla; tuotantolaitteeseen ei kosketa.
 
 - [x] **[RAUTA] Paketit menevät perille.** Diagnostiikassa vastaanotettujen
       määrä kasvaa eikä CRC-virheitä kerry.

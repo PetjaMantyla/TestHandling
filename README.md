@@ -34,6 +34,8 @@ Without Docker: `python3 testikirja.py palvele --juuri ~/code`.
 
 - **The box** marks a test done or open. *Kumoa* (undo) in the notice
   reverts the change for five seconds.
+- **Valmis, kun** (done when) is shown at the start of a section: what must
+  be seen for its tests to pass, with which data, and what may change.
 - **ⓘ Tausta** (background) shows the paragraphs at the start of the
   section: what the test checks and why.
 - **＋ Huomio** (note) adds the line `*25.11.2026: text*` under the test.

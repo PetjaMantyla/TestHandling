@@ -88,6 +88,41 @@ Korjattu `abc123`:ssa.
         self.assertEqual(k.jasenna(SOVELLUS)["testit"][0]["tausta"], [])
 
 
+    def test_valmis_kun(self):
+        teksti = """# T
+
+## A
+
+### Kirjasto
+
+Tausta ensin.
+
+**Valmis, kun:** ikkuna listaa tiedostot, eikä tuotantoon
+tuoda mitään uutta.
+
+1. Avaa ikkuna.
+   - [ ] Lista näkyy.
+
+### Toinen
+
+**Done when:** the menu fits.
+
+- [ ] Menu.
+
+### Ilman
+
+- [ ] Puuttuu.
+- [x] Tehty ei haittaa.
+"""
+        doc = k.jasenna(teksti)
+        t = doc["testit"]
+        self.assertEqual(t[0]["valmis"], ["ikkuna listaa tiedostot, eikä tuotantoon tuoda mitään uutta."])
+        self.assertEqual(t[0]["tausta"], ["Tausta ensin."])
+        self.assertEqual(t[1]["valmis"], ["the menu fits."])
+        self.assertEqual(t[2]["valmis"], [])
+        self.assertEqual(k.ilman_valmis(doc), [(t[2]["rivi"], "A › Ilman")])
+
+
 class Muokkaus(unittest.TestCase):
     def test_rasti_muuttaa_vain_ruudun(self):
         t = k.jasenna(LAITE)["testit"][1]

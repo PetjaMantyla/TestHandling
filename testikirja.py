@@ -43,6 +43,8 @@ RE_HUOMIO = re.compile(
 RE_HUOMIO_VAARA_PVM = re.compile(r"(?<!\*)\*(\d{4}-\d{2}-\d{2}):")
 # Vaakaviiva (---, ***, ___) erottaa osioita; se ei ole taustaa.
 RE_VAAKAVIIVA = re.compile(r"^ {0,3}([-*_])( *\1){2,} *$")
+# Osion "valmis, kun" -kappale: mitä pitää nähdä, millä datalla, mitä saa muuttua.
+RE_VALMIS = re.compile(r"^\*\*(Valmis, kun|Done when):?\*\*:?\s*(.*)$", re.I | re.S)
 
 
 def sisennys(rivi):
@@ -60,7 +62,8 @@ def jasenna(teksti):
     nimi = None
     koodissa = False
     # Osion tausta: otsikon alla olevat tavalliset kappaleet (ei listoja).
-    taustat = [[]]          # osio → kappaleet; osio vaihtuu jokaisella otsikolla
+    # Osion tausta ja "valmis, kun": otsikon alla olevat kappaleet (ei listoja).
+    taustat = [{"tausta": [], "valmis": []}]   # osio vaihtuu jokaisella otsikolla
     kappale = []
     i = 0
     while i < len(rivit):
@@ -81,7 +84,7 @@ def jasenna(teksti):
             else:
                 otsikot = [o for o in otsikot if o[0] < taso] + [(taso, m.group(2))]
             vaiheet = []
-            taustat.append([])
+            taustat.append({"tausta": [], "valmis": []})
             i += 1
             continue
         m = RE_LISTA.match(rivi)
@@ -115,7 +118,9 @@ def jasenna(teksti):
             i = loppu + 1
             continue
         testit.append(_testi(i, loppu, m, runko, otsikot, vaiheet, rivit))
-        testit[-1]["tausta"] = taustat[-1]  # sama lista: myöhemmät kappaleet tulevat mukaan
+        # samat listat: osion myöhemmät kappaleet tulevat mukaan
+        testit[-1]["tausta"] = taustat[-1]["tausta"]
+        testit[-1]["valmis"] = taustat[-1]["valmis"]
         i = loppu + 1
     _paata_kappale(taustat, kappale)
     return {"nimi": nimi, "testit": testit}
@@ -123,8 +128,22 @@ def jasenna(teksti):
 
 def _paata_kappale(taustat, kappale):
     if kappale:
-        taustat[-1].append(_yhdista(" ".join(kappale)))
+        teksti = _yhdista(" ".join(kappale))
+        m = RE_VALMIS.match(teksti)
+        if m:
+            taustat[-1]["valmis"].append(m.group(2).strip())
+        else:
+            taustat[-1]["tausta"].append(teksti)
         kappale.clear()
+
+
+def ilman_valmis(doc):
+    """Osiot, joissa on avoimia testejä mutta ei "Valmis, kun" -kappaletta: [(rivi, osio)]."""
+    puuttuu = {}
+    for t in doc["testit"]:
+        if not t["tehty"] and not t["valmis"]:
+            puuttuu.setdefault(" › ".join(t["osio"]), t["rivi"])
+    return [(rivi, osio) for osio, rivi in puuttuu.items()]
 
 
 def _testi(alku, loppu, m, runko, otsikot, vaiheet, rivit):
@@ -402,6 +421,11 @@ def main(argv=None):
             print(f"{f}: {len(doc['testit'])} testiä, {tehty} tehty")
             for v in varoitukset:
                 print(f"  {v}")
+            puuttuu = ilman_valmis(doc)
+            if puuttuu:
+                # Ohje, ei virhe: vanhoissa tiedostoissa kohtaa ei vielä ole.
+                print(f"  huom: {len(puuttuu)} osiolta puuttuu \"Valmis, kun\" (FORMAT_FI.md kohta 10), "
+                      f"ensimmäinen rivillä {puuttuu[0][0]}: {puuttuu[0][1][:60]}")
             virheita |= bool(varoitukset)
         return 1 if virheita else 0
 

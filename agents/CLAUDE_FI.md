@@ -18,6 +18,11 @@ testejä.
   testi tarkistaa ja miksi, mikä vika korjattiin ja missä commitissa, mitä on
   jo kokeiltu ja miltä oikea tulos näyttää. Testikirja näyttää sen ⓘ Tausta
   -napista, ja kuittaajan pitää pystyä päättämään tulos ilman muistikuvia.
+- Jokaisella osiolla, jossa on avoimia testejä, on `**Valmis, kun:**`
+  -kappale (`FORMAT_FI.md` kohta 10): mitä pitää nähdä, jotta testi menee
+  läpi, ja milloin se on hylätty; millä datalla (testikopio vai tuotanto) ja
+  mitä tuotannossa saa muuttua; mitä siivotaan. Jos tulos näkyy jo tuotannon
+  datasta, kirjaa se päivättynä huomiona todisteineen.
 - `[x]` vasta kun testi on ajettu ja tulos vastasi odotusta
 - Jos projektissa ei ole testitiedostoa ja syntyy jotain mitä ei voi todeta
   kääntämällä, luo tiedosto tähän muotoon

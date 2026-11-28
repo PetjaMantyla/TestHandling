@@ -71,6 +71,10 @@ code { font: 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background
 .huomiot { grid-column: 2; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .huomio { background: var(--huomio); border: 1px solid var(--huomio-reuna); border-radius: 8px; padding: 6px 9px; font-size: 14px; overflow-wrap: anywhere; }
 .huomio b.pvm { font-weight: 600; margin-right: 6px; font-size: 12.5px; color: var(--himmea); }
+.valmis { margin: 2px 0 8px; border-left: 3px solid var(--korostus); background: var(--pinta2); border-radius: 0 8px 8px 0; padding: 7px 10px; font-size: 14px; overflow-wrap: anywhere; }
+.valmis b.otsake { display: block; font-size: 12px; letter-spacing: .03em; text-transform: uppercase; color: var(--himmea); margin-bottom: 2px; }
+.valmis p + p { margin-top: 6px; }
+.arkki .valmis { margin: 8px 0; }
 .tausta { grid-column: 2; background: var(--pinta2); border-radius: 8px; padding: 8px 10px; font-size: 14px; overflow-wrap: anywhere; }
 .tausta p + p { margin-top: 6px; }
 .nappi[aria-expanded="true"] { border-color: var(--korostus); }
@@ -275,11 +279,15 @@ function piirra() {
     if (!o.testit.length) continue;
     html += `<details class="osio" data-osio="${esc(nimi)}" ${suljetut.has(nimi) ? "" : "open"}>
       <summary><span class="o">${md(nimi)}</span><span class="lukema">${o.tehty} / ${o.kaikki}</span></summary>`;
-    let ali = null;
+    let ali = null, osio = null;
     for (const t of o.testit) {
       const a = t.osio.slice(1).join(" › ");
       if (a && a !== ali) html += `<div class="ali">${md(a)}</div>`;
       ali = a;
+      // "Valmis, kun" kerran osion alussa, aina näkyvissä
+      const tama = t.osio.join(" › ");
+      if (tama !== osio && t.valmis.length) html += valmisLaatikko(t);
+      osio = tama;
       html += kortti(t);
     }
     html += `</details>`;
@@ -292,6 +300,10 @@ function piirra() {
 }
 
 function avain(t) { return t.rivi + "|" + t.otsikko; }
+
+function valmisLaatikko(t) {
+  return `<div class="valmis"><b class="otsake">Valmis, kun</b>${t.valmis.map(p => `<p>${md(p)}</p>`).join("")}</div>`;
+}
 
 function kortti(t) {
   const k = avain(t);
@@ -334,6 +346,7 @@ function avaaHuomio(t) {
   el.innerHTML = `<div class="arkki-tausta"><form class="arkki">
       <h2>${t.merkinta ? `<span class="tag">${esc(t.merkinta)}</span>` : ""}${md(t.otsikko)}</h2>
       ${t.vaihe ? `<div class="vaihe">${md(t.vaihe)}</div>` : ""}
+      ${t.valmis.length ? valmisLaatikko(t) : ""}
       <textarea placeholder="Mitä havaitsit? Päivämäärä lisätään automaattisesti." required></textarea>
       ${t.tehty ? "" : `<label class="valinta"><input type="checkbox" name="tehty"> Merkitse samalla tehdyksi</label>`}
       <div class="rivi" style="justify-content:flex-end">

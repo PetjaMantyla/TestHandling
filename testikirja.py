@@ -27,6 +27,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 TIEDOSTONIMET = {"testit.md", "tests.md"}
+# Käyttöliittymän kielet: static/lang/<koodi>.json. Uusi kieli = uusi tiedosto.
+RE_KIELIKOODI = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 OHITETTAVAT = {".git", "node_modules", ".pio", "build", "dist", ".venv", "venv",
                "__pycache__", ".cache", ".next", "target"}
 HAKUSYVYYS = 5
@@ -331,7 +333,32 @@ def _kirjoita(polku, teksti):
         raise
 
 
+def kielet(hakemisto):
+    """Käyttöliittymän kielet: [{"koodi", "nimi"}] kielitiedostoista."""
+    tulos = []
+    for polku in sorted(Path(hakemisto).glob("*.json")):
+        if not RE_KIELIKOODI.match(polku.stem):
+            continue
+        try:
+            nimi = json.loads(polku.read_text(encoding="utf-8")).get("_name", polku.stem)
+        except (OSError, ValueError):
+            continue
+        tulos.append({"koodi": polku.stem, "nimi": nimi})
+    return tulos
+
+
+def virheteksti(hakemisto, koodi, **tiedot):
+    """Virheen teksti palvelimen oletuskielellä (fi); käyttöliittymä kääntää koodin."""
+    try:
+        teksti = json.loads((Path(hakemisto) / "fi.json").read_text(encoding="utf-8")).get(koodi, koodi)
+    except (OSError, ValueError):
+        teksti = koodi
+    return teksti.format(**tiedot) if tiedot else teksti
+
+
 def tee_kasittelija(kirja, staattinen):
+    kielihakemisto = Path(staattinen) / "lang"
+
     class Kasittelija(BaseHTTPRequestHandler):
         server_version = "Testikirja"
 
@@ -348,8 +375,9 @@ def tee_kasittelija(kirja, staattinen):
             self.end_headers()
             self.wfile.write(body)
 
-        def _virhe(self, tila, viesti):
-            self._json({"virhe": viesti}, tila)
+        def _virhe(self, tila, koodi, **tiedot):
+            self._json({"virhe": virheteksti(kielihakemisto, koodi, **tiedot), "koodi": koodi,
+                        "tiedot": tiedot}, tila)
 
         def do_GET(self):
             url = urlparse(self.path)
@@ -363,14 +391,25 @@ def tee_kasittelija(kirja, staattinen):
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
                     self.wfile.write(body)
+                elif url.path == "/api/kielet":
+                    self._json(kielet(kielihakemisto))
+                elif url.path.startswith("/lang/") and url.path.endswith(".json") \
+                        and RE_KIELIKOODI.match(url.path[6:-5]):
+                    body = (kielihakemisto / url.path[6:]).read_bytes()
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
                 elif url.path == "/api/tiedostot":
                     self._json(kirja.tiedostot())
                 elif url.path == "/api/tiedosto":
                     self._json(kirja.lue(q["polku"][0]))
                 else:
-                    self._virhe(HTTPStatus.NOT_FOUND, "ei löydy")
+                    self._virhe(HTTPStatus.NOT_FOUND, "error.not_found")
             except (KeyError, PermissionError, FileNotFoundError):
-                self._virhe(HTTPStatus.NOT_FOUND, "tiedostoa ei löydy")
+                self._virhe(HTTPStatus.NOT_FOUND, "error.file_not_found")
 
         def do_POST(self):
             url = urlparse(self.path)
@@ -387,17 +426,16 @@ def tee_kasittelija(kirja, staattinen):
                     tulos = kirja.muokkaa(polku, rivi, otsikko,
                                           lambda t, x: lisaa_huomio(t, x, teksti))
                 else:
-                    return self._virhe(HTTPStatus.NOT_FOUND, "ei löydy")
+                    return self._virhe(HTTPStatus.NOT_FOUND, "error.not_found")
                 self._json(tulos)
             except LookupError:
-                self._virhe(HTTPStatus.CONFLICT,
-                            "testiä ei löytynyt — tiedostoa on muokattu, lataa uudelleen")
+                self._virhe(HTTPStatus.CONFLICT, "error.test_moved")
             except (KeyError, ValueError, json.JSONDecodeError) as e:
-                self._virhe(HTTPStatus.BAD_REQUEST, f"virheellinen pyyntö: {e}")
+                self._virhe(HTTPStatus.BAD_REQUEST, "error.bad_request", detail=str(e))
             except (PermissionError, FileNotFoundError):
-                self._virhe(HTTPStatus.NOT_FOUND, "tiedostoa ei löydy")
+                self._virhe(HTTPStatus.NOT_FOUND, "error.file_not_found")
             except OSError as e:
-                self._virhe(HTTPStatus.INTERNAL_SERVER_ERROR, f"kirjoitus epäonnistui: {e}")
+                self._virhe(HTTPStatus.INTERNAL_SERVER_ERROR, "error.write_failed", detail=str(e))
 
     return Kasittelija
 

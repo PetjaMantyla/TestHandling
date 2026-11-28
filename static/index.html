@@ -89,6 +89,8 @@ code { font: 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background
 @media (min-width: 700px) { .arkki-tausta { align-items: center; } .arkki { border-radius: 16px; } }
 .arkki h2 { font-size: 16px; margin: 0; }
 .arkki .vaihe { margin: 0; }
+.kielivalinta { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 24px 0 8px; color: var(--himmea); font-size: 14px; }
+.kielivalinta select { font: inherit; color: var(--teksti); background: var(--pinta); border: 1px solid var(--reuna); border-radius: 8px; padding: 4px 8px; }
 textarea { width: 100%; min-height: 120px; resize: vertical; padding: 10px; border-radius: 10px; border: 1px solid var(--reuna); background: var(--bg); color: var(--teksti); font: inherit; }
 .valinta { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .valinta input { width: 20px; height: 20px; accent-color: var(--korostus); }
@@ -100,23 +102,23 @@ textarea { width: 100%; min-height: 120px; resize: vertical; padding: 10px; bord
 <body>
 <header id="ylapalkki">
   <div class="rivi">
-    <button class="ikoni piilo" id="takaisin" aria-label="Takaisin">
+    <button class="ikoni piilo" id="takaisin" data-i18n-aria="back" aria-label="Takaisin">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
     <div class="otsikko" id="otsikko">Testikirja</div>
     <span class="lukema" id="lukema"></span>
-    <button class="ikoni" id="paivita" aria-label="Päivitä">
+    <button class="ikoni" id="paivita" data-i18n-aria="refresh" aria-label="Päivitä">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
     </button>
   </div>
   <div class="edistys piilo" id="edistys"><i></i></div>
   <div class="suodin piilo" id="suodin">
-    <div class="segmentti" role="group" aria-label="Näytä">
-      <button data-tila="avoimet">Avoimet</button>
-      <button data-tila="kaikki">Kaikki</button>
-      <button data-tila="tehdyt">Tehdyt</button>
+    <div class="segmentti" role="group" data-i18n-aria="show" aria-label="Näytä">
+      <button data-tila="avoimet" data-i18n="filter.open">Avoimet</button>
+      <button data-tila="kaikki" data-i18n="filter.all">Kaikki</button>
+      <button data-tila="tehdyt" data-i18n="filter.done">Tehdyt</button>
     </div>
-    <input class="haku" id="haku" type="search" placeholder="Hae testeistä…" autocomplete="off">
+    <input class="haku" id="haku" type="search" data-i18n-placeholder="search" placeholder="Hae testeistä…" autocomplete="off">
     <div class="merkit" id="merkit"></div>
   </div>
 </header>
@@ -128,6 +130,45 @@ textarea { width: 100%; min-height: 120px; resize: vertical; padding: 10px; bord
 "use strict";
 const $ = s => document.querySelector(s);
 const tila = { tiedosto: null, suodin: "avoimet", merkit: new Set(), haku: "", auki: new Set(), tausta: new Set() };
+
+// ------------------------------------------------------------ kielet
+// Tekstit tulevat kielitiedostoista static/lang/<koodi>.json; puuttuva avain
+// haetaan suomesta, sitten näytetään avain itse.
+const kieli = { koodi: "fi", tekstit: {}, varalla: {}, lista: [] };
+function t(avain, tiedot) {
+  let s = kieli.tekstit[avain] ?? kieli.varalla[avain] ?? avain;
+  if (tiedot) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in tiedot ? tiedot[k] : m));
+  return s;
+}
+async function lataaKieli(koodi) {
+  const hae = async k => { const r = await fetch("/lang/" + k + ".json"); if (!r.ok) throw new Error(k); return r.json(); };
+  try { kieli.varalla = await hae("fi"); } catch (e) { kieli.varalla = {}; }
+  try { kieli.tekstit = await hae(koodi); kieli.koodi = koodi; }
+  catch (e) { kieli.tekstit = kieli.varalla; kieli.koodi = "fi"; }
+  document.documentElement.lang = kieli.koodi;
+  kaanna();
+}
+function valitseKieli(lista) {
+  const koodit = lista.map(k => k.koodi);
+  const oma = muisti("kieli");
+  if (oma && koodit.includes(oma)) return oma;
+  for (const k of navigator.languages || [navigator.language || ""]) {
+    const l = String(k).toLowerCase();
+    if (koodit.includes(l)) return l;
+    if (koodit.includes(l.split("-")[0])) return l.split("-")[0];
+  }
+  return koodit.includes("en") ? "en" : (koodit[0] || "fi");
+}
+function kaanna() {
+  document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(e => { e.setAttribute("aria-label", t(e.dataset.i18nAria)); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(e => { e.placeholder = t(e.dataset.i18nPlaceholder); });
+}
+function kielivalinta() {
+  if (kieli.lista.length < 2) return "";
+  return `<label class="kielivalinta">${esc(t("language"))}
+    <select id="kieli">${kieli.lista.map(k => `<option value="${esc(k.koodi)}" ${k.koodi === kieli.koodi ? "selected" : ""}>${esc(k.nimi)}</option>`).join("")}</select></label>`;
+}
 
 function muisti(avain, arvo) {
   try {
@@ -149,15 +190,15 @@ function md(s) {
 
 async function api(polku, data) {
   const r = await fetch(polku, data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : {});
-  const j = await r.json().catch(() => ({ virhe: "virheellinen vastaus" }));
-  if (!r.ok) throw new Error(j.virhe || r.statusText);
+  const j = await r.json().catch(() => ({ virhe: t("error.bad_response") }));
+  if (!r.ok) throw new Error(j.koodi ? t(j.koodi, j.tiedot) : (j.virhe || r.statusText));
   return j;
 }
 
 let toastAjastin;
 function toast(teksti, kumoa) {
   const el = $("#toast");
-  el.innerHTML = `<div class="toast"><span>${esc(teksti)}</span>${kumoa ? '<button>Kumoa</button>' : ""}</div>`;
+  el.innerHTML = `<div class="toast"><span>${esc(teksti)}</span>${kumoa ? `<button>${esc(t("undo"))}</button>` : ""}</div>`;
   if (kumoa) el.querySelector("button").onclick = () => { el.innerHTML = ""; kumoa(); };
   clearTimeout(toastAjastin);
   toastAjastin = setTimeout(() => { el.innerHTML = ""; }, kumoa ? 5000 : 3000);
@@ -180,7 +221,7 @@ async function naytaTiedostot() {
   try {
     const lista = await api("/api/tiedostot");
     if (!lista.length) {
-      s.innerHTML = `<p class="tyhja">Yhtään TESTIT.md- tai tests.md-tiedostoa ei löytynyt.</p>`;
+      s.innerHTML = `<p class="tyhja">${esc(t("files.none"))}</p>` + kielivalinta();
       return;
     }
     s.innerHTML = lista.map(f => {
@@ -190,7 +231,7 @@ async function naytaTiedostot() {
         <span class="lukema">${f.tehty} / ${f.yhteensa}</span></div>
         <div class="polku">${esc(f.nimi)} · ${esc(f.polku)}</div>
         <div class="edistys"><i style="width:${pros}%"></i></div></a>`;
-    }).join("");
+    }).join("") + kielivalinta();
   } catch (e) {
     s.innerHTML = `<p class="tyhja virhe">${esc(e.message)}</p>`;
   }
@@ -220,7 +261,7 @@ function avaaTiedosto(polku) {
   $("#suodin").classList.remove("piilo");
   $("#edistys").classList.remove("piilo");
   tila.tiedosto = null;
-  $("#sisalto").innerHTML = `<p class="tyhja">Ladataan…</p>`;
+  $("#sisalto").innerHTML = `<p class="tyhja">${esc(t("loading"))}</p>`;
   lataaTiedosto(polku);
 }
 
@@ -261,13 +302,13 @@ function piirra() {
   }
   const naytaMerkit = merkit.size > 1 || !merkit.has("–");
   $("#merkit").innerHTML = naytaMerkit ? [...merkit].sort((a, b) => b[1].kaikki - a[1].kaikki).map(([m, r]) =>
-    `<button class="merkki" data-merkki="${esc(m)}" aria-pressed="${tila.merkit.has(m)}">${m === "–" ? "ei merkintää" : esc(m)} · ${r.avoin}</button>`).join("") : "";
+    `<button class="merkki" data-merkki="${esc(m)}" aria-pressed="${tila.merkit.has(m)}">${m === "–" ? esc(t("tag.none")) : esc(m)} · ${r.avoin}</button>`).join("") : "";
   $("#merkit").classList.toggle("piilo", !naytaMerkit);
 
   // ryhmittely: pääosio (1. taso) → alaosio (loput)
   const osiot = new Map();
   for (const t of testit) {
-    const paa = t.osio[0] || "Muut";
+    const paa = t.osio[0] || "\u0000muut";
     if (!osiot.has(paa)) osiot.set(paa, { testit: [], kaikki: 0, tehty: 0 });
     const o = osiot.get(paa);
     o.kaikki++; if (t.tehty) o.tehty++;
@@ -278,7 +319,7 @@ function piirra() {
   for (const [nimi, o] of osiot) {
     if (!o.testit.length) continue;
     html += `<details class="osio" data-osio="${esc(nimi)}" ${suljetut.has(nimi) ? "" : "open"}>
-      <summary><span class="o">${md(nimi)}</span><span class="lukema">${o.tehty} / ${o.kaikki}</span></summary>`;
+      <summary><span class="o">${nimi === "\u0000muut" ? esc(t("section.other")) : md(nimi)}</span><span class="lukema">${o.tehty} / ${o.kaikki}</span></summary>`;
     let ali = null, osio = null;
     for (const t of o.testit) {
       const a = t.osio.slice(1).join(" › ");
@@ -294,21 +335,22 @@ function piirra() {
   }
   const s = $("#sisalto");
   const y = window.scrollY;
-  s.innerHTML = html || `<p class="tyhja">${testit.length ? "Ei testejä tällä suodatuksella." : "Tiedostossa ei ole testejä (- [ ] -rivejä)."}</p>`;
+  s.innerHTML = html || `<p class="tyhja">${esc(t(testit.length ? "tests.filtered" : "tests.none"))}</p>`;
   window.scrollTo(0, y);
   asetaYlapalkki();
 }
 
 function avain(t) { return t.rivi + "|" + t.otsikko; }
+const tt = (...a) => t(...a);   // käännös funktioissa, joissa t on testi
 
 function valmisLaatikko(t) {
-  return `<div class="valmis"><b class="otsake">Valmis, kun</b>${t.valmis.map(p => `<p>${md(p)}</p>`).join("")}</div>`;
+  return `<div class="valmis"><b class="otsake">${esc(tt("test.done_when"))}</b>${t.valmis.map(p => `<p>${md(p)}</p>`).join("")}</div>`;
 }
 
 function kortti(t) {
   const k = avain(t);
   return `<div class="kortti testi ${t.tehty ? "tehty" : ""}" data-avain="${esc(k)}">
-    <button class="ruutu" data-toiminto="rasti" aria-label="${t.tehty ? "Merkitse avoimeksi" : "Merkitse tehdyksi"}" aria-pressed="${t.tehty}"><span></span></button>
+    <button class="ruutu" data-toiminto="rasti" aria-label="${esc(tt(t.tehty ? "test.mark_open" : "test.mark_done"))}" aria-pressed="${t.tehty}"><span></span></button>
     <div class="sisalto">
       ${t.vaihe ? `<div class="vaihe">${md(t.vaihe)}</div>` : ""}
       <div class="t-otsikko">${t.merkinta ? `<span class="tag">${esc(t.merkinta)}</span>` : ""}${md(t.otsikko)}</div>
@@ -316,7 +358,7 @@ function kortti(t) {
     </div>
     ${t.huomiot.length ? `<div class="huomiot">${t.huomiot.map(h => `<div class="huomio"><b class="pvm">${esc(h.pvm)}</b>${md(h.teksti)}</div>`).join("")}</div>` : ""}
     ${t.tausta.length && tila.tausta.has(k) ? `<div class="tausta">${t.tausta.map(p => `<p>${md(p)}</p>`).join("")}</div>` : ""}
-    <div class="toiminnot"><button class="nappi" data-toiminto="huomio">＋ Huomio</button>${t.tausta.length ? `<button class="nappi" data-toiminto="tausta" aria-expanded="${tila.tausta.has(k)}">ⓘ Tausta</button>` : ""}</div>
+    <div class="toiminnot"><button class="nappi" data-toiminto="huomio">${esc(tt("test.note"))}</button>${t.tausta.length ? `<button class="nappi" data-toiminto="tausta" aria-expanded="${tila.tausta.has(k)}">${esc(tt("test.background"))}</button>` : ""}</div>
   </div>`;
 }
 
@@ -333,7 +375,7 @@ async function asetaRasti(t, tehty, hiljaa) {
     piirra();
     if (!hiljaa) {
       const uusi = tila.tiedosto.testit.find(x => x.otsikko === t.otsikko && x.rivi === t.rivi) || t;
-      toast(tehty ? "Merkitty tehdyksi" : "Merkitty avoimeksi", () => asetaRasti(uusi, !tehty, true));
+      toast(tt(tehty ? "toast.marked_done" : "toast.marked_open"), () => asetaRasti(uusi, !tehty, true));
     }
   } catch (e) {
     toast(e.message);
@@ -347,11 +389,11 @@ function avaaHuomio(t) {
       <h2>${t.merkinta ? `<span class="tag">${esc(t.merkinta)}</span>` : ""}${md(t.otsikko)}</h2>
       ${t.vaihe ? `<div class="vaihe">${md(t.vaihe)}</div>` : ""}
       ${t.valmis.length ? valmisLaatikko(t) : ""}
-      <textarea placeholder="Mitä havaitsit? Päivämäärä lisätään automaattisesti." required></textarea>
-      ${t.tehty ? "" : `<label class="valinta"><input type="checkbox" name="tehty"> Merkitse samalla tehdyksi</label>`}
+      <textarea placeholder="${esc(tt("note.placeholder"))}" required></textarea>
+      ${t.tehty ? "" : `<label class="valinta"><input type="checkbox" name="tehty"> ${esc(tt("note.mark_done"))}</label>`}
       <div class="rivi" style="justify-content:flex-end">
-        <button type="button" class="nappi" data-peru>Peruuta</button>
-        <button type="submit" class="nappi ensisij">Tallenna</button>
+        <button type="button" class="nappi" data-peru>${esc(tt("cancel"))}</button>
+        <button type="submit" class="nappi ensisij">${esc(tt("save"))}</button>
       </div></form></div>`;
   const tausta = el.firstElementChild, lomake = el.querySelector("form"), ta = el.querySelector("textarea");
   const sulje = () => { el.innerHTML = ""; };
@@ -377,7 +419,7 @@ function avaaHuomio(t) {
       muisti(luonnos, "");
       sulje();
       piirra();
-      toast(merkitse ? "Huomio tallennettu ja merkitty tehdyksi" : "Huomio tallennettu");
+      toast(tt(merkitse ? "toast.note_saved_done" : "toast.note_saved"));
     } catch (err) {
       lomake.querySelector("[type=submit]").disabled = false;
       toast(err.message);
@@ -437,7 +479,17 @@ function reititys() {
   else naytaTiedostot();
 }
 window.addEventListener("hashchange", reititys);
-reititys();
+$("#sisalto").addEventListener("change", async e => {
+  if (e.target.id !== "kieli") return;
+  muisti("kieli", e.target.value);
+  await lataaKieli(e.target.value);
+  reititys();
+});
+(async () => {
+  try { kieli.lista = await api("/api/kielet"); } catch (e) { kieli.lista = []; }
+  await lataaKieli(valitseKieli(kieli.lista));
+  reititys();
+})();
 </script>
 </body>
 </html>

@@ -9,8 +9,8 @@ the same file**. The results travel with the code in version control; there
 is no separate database.
 
 File format: [FORMAT.md](FORMAT.md). Needs only Python (3.10+, standard
-library only) or Docker. The user interface and the note format are in
-Finnish.
+library only) or Docker. The user interface is in English and Finnish (see
+*Languages*); the note format and the command line are in Finnish.
 
 ## Starting
 
@@ -59,6 +59,23 @@ python3 testikirja.py tarkista ~/code/project/docs/TESTIT.md
 Prints the number of tests and warns about structure that could send a
 checkmark to the wrong test (two tests with the same name in the same
 place), tabs and a wrong date format.
+
+## Languages
+
+The user interface follows the browser's language and falls back to English.
+The language can be changed at the bottom of the file list; the choice is
+remembered in the browser.
+
+To add a language, copy `static/lang/en.json` to `static/lang/<code>.json`
+(e.g. `sv.json`), translate the values and set `_name` to the language's own
+name (`Svenska`). Keep the keys and the `{placeholders}` as they are; the
+unit tests check that every language file has the same keys as `fi.json`.
+Rebuild the container (`docker compose up -d --build`) and the language shows
+up in the list. A missing text falls back to Finnish.
+
+The file format (`[x]`, notes `*d.m.yyyy: …*`, `**Valmis, kun:**` /
+`**Done when:**`) and the `tarkista` output do not depend on the interface
+language.
 
 ## Instructions for AI agents
 

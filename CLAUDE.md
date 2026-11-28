@@ -27,6 +27,15 @@ their first comment. A change to the test practice goes into all four.
 - The user interface, the command names (`palvele`, `tarkista`) and the note
   format stay in Finnish; the English documents explain them.
 
+## User interface languages
+
+All text in the user interface comes from `static/lang/<code>.json` through
+`t()` (or `tt()` inside functions where `t` is a test), and server errors are
+sent as a key (`koodi`) that the interface translates. A new text gets a key
+in **every** language file; `fi.json` is the reference and the fallback. The
+unit tests check that the keys and `{placeholders}` match and that every key
+used in `index.html` exists.
+
 ## Before a commit
 
 - `python3 -m unittest discover -s tests` passes.

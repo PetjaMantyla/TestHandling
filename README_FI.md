@@ -9,7 +9,8 @@ tiedostoon**. Tulokset kulkevat siis versionhallinnassa koodin mukana, eikä
 erillistä tietokantaa ole.
 
 Tiedostomuoto: [FORMAT_FI.md](FORMAT_FI.md). Vaatii vain Pythonin (3.10+, pelkkä
-standardikirjasto) tai Dockerin.
+standardikirjasto) tai Dockerin. Käyttöliittymä on suomeksi ja englanniksi
+(ks. *Kielet*); huomioiden muoto ja komentorivi ovat suomeksi.
 
 ## Käynnistys
 
@@ -56,6 +57,24 @@ python3 testikirja.py tarkista ~/code/projekti/docs/TESTIT.md
 Kertoo testien määrän ja varoittaa rakenteesta, joka voisi ohjata rastin
 väärään testiin (kaksi samannimistä testiä samassa kohdassa), sarkaimista ja
 väärästä päivämäärämuodosta.
+
+## Kielet
+
+Käyttöliittymän kieli seuraa selaimen kieltä, ja jos sitä ei ole, kieli on
+englanti. Kielen voi vaihtaa tiedostolistan alalaidasta; valinta muistetaan
+selaimessa.
+
+Uusi kieli lisätään kopioimalla `static/lang/en.json` tiedostoksi
+`static/lang/<koodi>.json` (esim. `sv.json`), kääntämällä arvot ja
+kirjoittamalla `_name`-kenttään kielen oma nimi (`Svenska`). Avaimet ja
+`{paikat}` pidetään ennallaan; yksikkötestit tarkistavat, että jokaisessa
+kielitiedostossa on samat avaimet kuin `fi.json`:ssa. Rakenna kontti
+uudelleen (`docker compose up -d --build`), niin kieli tulee listaan.
+Puuttuva teksti näytetään suomeksi.
+
+Tiedostomuoto (`[x]`, huomiot `*p.k.vvvv: …*`, `**Valmis, kun:**` /
+`**Done when:**`) ja `tarkista`-komennon tulostus eivät riipu käyttöliittymän
+kielestä.
 
 ## Ohje tekoälyagenteille
 

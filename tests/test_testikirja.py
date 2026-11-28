@@ -152,3 +152,38 @@ class Muokkaus(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Kielet(unittest.TestCase):
+    KANSIO = Path(__file__).resolve().parent.parent / "static" / "lang"
+
+    def test_jokaisessa_kielessa_samat_avaimet_ja_paikat(self):
+        import json
+        import re
+        suomi = json.loads((self.KANSIO / "fi.json").read_text(encoding="utf-8"))
+        for polku in self.KANSIO.glob("*.json"):
+            kieli = json.loads(polku.read_text(encoding="utf-8"))
+            with self.subTest(kieli=polku.name):
+                self.assertTrue(kieli.get("_name"))
+                self.assertEqual(sorted(kieli), sorted(suomi), "puuttuvat tai ylimääräiset avaimet")
+                for avain, teksti in suomi.items():
+                    self.assertEqual(sorted(re.findall(r"\{(\w+)\}", kieli[avain])),
+                                     sorted(re.findall(r"\{(\w+)\}", teksti)), avain)
+
+    def test_kielilista_ja_virheteksti(self):
+        lista = k.kielet(self.KANSIO)
+        self.assertIn({"koodi": "fi", "nimi": "Suomi"}, lista)
+        self.assertIn({"koodi": "en", "nimi": "English"}, lista)
+        self.assertEqual(k.virheteksti(self.KANSIO, "error.bad_request", detail="x"), "virheellinen pyyntö: x")
+        self.assertEqual(k.virheteksti(self.KANSIO, "tuntematon"), "tuntematon")
+
+    def test_kayttoliittyman_avaimet_loytyvat(self):
+        import json
+        import re
+        html = (self.KANSIO.parent / "index.html").read_text(encoding="utf-8")
+        kaytetyt = set(re.findall(r"""\btt?\(\s*["']([a-z_.]+)["']""", html))
+        kaytetyt |= set(re.findall(r'data-i18n(?:-aria|-placeholder)?="([a-z_.]+)"', html))
+        kaytetyt |= set(re.findall(r'"((?:test|toast|tests|filter)\.[a-z_]+)"', html))
+        suomi = json.loads((self.KANSIO / "fi.json").read_text(encoding="utf-8"))
+        self.assertTrue(kaytetyt)
+        self.assertEqual(sorted(kaytetyt - set(suomi)), [])

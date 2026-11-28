@@ -67,6 +67,39 @@ Check a file: `python3 testikirja.py tarkista path/TESTIT.md`
     test already shows in production data, write that as a dated note with
     the evidence (e.g. item numbers and the date).
 
+11. **Review of automated tests.** The project's automated tests are
+    described in the same file for review, in a `##` section of their own
+    (e.g. `## Automaattiset testit`). Each test file or other set of tests is
+    a `###` section with three named paragraphs and one `[AUTO]` test:
+
+    ```markdown
+    ### tests/routes/test_fill.py – fill page (6 tests)
+
+    **Why:** which fault the tests prevent and why it matters.
+
+    **Method:** what is tested and how: data, tools and what is left out.
+
+    **Done when:** when the reviewer accepts the tests.
+
+    - [ ] **[AUTO] Reviewed.** The description matches the tests, and they
+          check the right things.
+    ```
+
+    In Finnish files the paragraphs are **Miksi:**, **Menetelmä:** and
+    **Valmis, kun:**. Testikirja shows the `[AUTO]` tests on their own
+    *Automated* tab and the named paragraphs at the start of the section. A
+    tick means the reviewer has read the description and accepts the tests as
+    they are. When the tests change so that the description no longer holds,
+    the description is updated and the review reopened. **Why:** and
+    **Method:** can be used in sections of manual tests too.
+
+12. **Proposals.** A proposal can be written under any test:
+    `*1.12.2026: Ehdotus (muutos): text*` (or `kehitys` = improvement,
+    `poisto` = removal; the keywords are Finnish in every file). Testikirja's
+    **✎ Propose** button writes it. When the proposal has been handled, the
+    note `*2.12.2026: Käsitelty: what was done (commit).*` goes under it.
+    `tarkista` lists the proposals not yet handled.
+
 ## Example
 
 ```markdown

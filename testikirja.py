@@ -45,8 +45,18 @@ RE_HUOMIO = re.compile(
 RE_HUOMIO_VAARA_PVM = re.compile(r"(?<!\*)\*(\d{4}-\d{2}-\d{2}):")
 # Vaakaviiva (---, ***, ___) erottaa osioita; se ei ole taustaa.
 RE_VAAKAVIIVA = re.compile(r"^ {0,3}([-*_])( *\1){2,} *$")
-# Osion "valmis, kun" -kappale: mitä pitää nähdä, millä datalla, mitä saa muuttua.
-RE_VALMIS = re.compile(r"^\*\*(Valmis, kun|Done when):?\*\*:?\s*(.*)$", re.I | re.S)
+# Osion nimetyt kappaleet: **Miksi:** (miksi testi tehdään), **Menetelmä:** (mitä ja miten
+# testataan) ja **Valmis, kun:** (milloin testi hyväksytään). Muut kappaleet ovat taustaa.
+OSION_KENTAT = {"miksi": "miksi", "why": "miksi",
+                "menetelmä": "menetelma", "method": "menetelma",
+                "valmis, kun": "valmis", "done when": "valmis"}
+RE_NIMETTY = re.compile(r"^\*\*(Miksi|Why|Menetelmä|Method|Valmis, kun|Done when):?\*\*:?\s*(.*)$",
+                        re.I | re.S)
+# Ehdotus testiin: huomio, joka alkaa "Ehdotus (muutos|kehitys|poisto):".
+EHDOTUKSET = ("muutos", "kehitys", "poisto")
+RE_EHDOTUS = re.compile(r"^Ehdotus \((muutos|kehitys|poisto)\):\s*(.*)$", re.S)
+# Myöhempi huomio "Käsitelty: …" kuittaa testin aiemmat ehdotukset.
+RE_KASITELTY = re.compile(r"^Käsitelty:\s*(.*)$", re.S)
 
 
 def sisennys(rivi):
@@ -65,7 +75,7 @@ def jasenna(teksti):
     koodissa = False
     # Osion tausta: otsikon alla olevat tavalliset kappaleet (ei listoja).
     # Osion tausta ja "valmis, kun": otsikon alla olevat kappaleet (ei listoja).
-    taustat = [{"tausta": [], "valmis": []}]   # osio vaihtuu jokaisella otsikolla
+    taustat = [_uusi_osio()]   # osio vaihtuu jokaisella otsikolla
     kappale = []
     i = 0
     while i < len(rivit):
@@ -86,7 +96,7 @@ def jasenna(teksti):
             else:
                 otsikot = [o for o in otsikot if o[0] < taso] + [(taso, m.group(2))]
             vaiheet = []
-            taustat.append({"tausta": [], "valmis": []})
+            taustat.append(_uusi_osio())
             i += 1
             continue
         m = RE_LISTA.match(rivi)
@@ -121,8 +131,7 @@ def jasenna(teksti):
             continue
         testit.append(_testi(i, loppu, m, runko, otsikot, vaiheet, rivit))
         # samat listat: osion myöhemmät kappaleet tulevat mukaan
-        testit[-1]["tausta"] = taustat[-1]["tausta"]
-        testit[-1]["valmis"] = taustat[-1]["valmis"]
+        testit[-1].update(taustat[-1])
         i = loppu + 1
     _paata_kappale(taustat, kappale)
     return {"nimi": nimi, "testit": testit}
@@ -131,12 +140,16 @@ def jasenna(teksti):
 def _paata_kappale(taustat, kappale):
     if kappale:
         teksti = _yhdista(" ".join(kappale))
-        m = RE_VALMIS.match(teksti)
+        m = RE_NIMETTY.match(teksti)
         if m:
-            taustat[-1]["valmis"].append(m.group(2).strip())
+            taustat[-1][OSION_KENTAT[m.group(1).lower()]].append(m.group(2).strip())
         else:
             taustat[-1]["tausta"].append(teksti)
         kappale.clear()
+
+
+def _uusi_osio():
+    return {"tausta": [], "miksi": [], "menetelma": [], "valmis": []}
 
 
 def ilman_valmis(doc):
@@ -150,8 +163,12 @@ def ilman_valmis(doc):
 
 def _testi(alku, loppu, m, runko, otsikot, vaiheet, rivit):
     teksti = "\n".join(runko)
-    huomiot = [{"pvm": h.group(1), "teksti": _yhdista(h.group(2))}
-               for h in RE_HUOMIO.finditer(teksti)]
+    huomiot = [_huomio(h.group(1), _yhdista(h.group(2))) for h in RE_HUOMIO.finditer(teksti)]
+    for i, h in enumerate(huomiot):
+        if h.get("kasittely"):
+            for aiempi in huomiot[:i]:
+                if aiempi.get("ehdotus"):
+                    aiempi["kasitelty"] = True
     ilman = _yhdista(RE_HUOMIO.sub("", teksti))
     otsikko, kuvaus = ilman, ""
     b = RE_LIHAVOITU.match(ilman)
@@ -177,6 +194,15 @@ def _testi(alku, loppu, m, runko, otsikot, vaiheet, rivit):
         "_sisennys": jatko[0] if jatko else len(m.group(1)) + 6,
         "_avain": _avain(otsikot, vaiheet, otsikko, merkinta),
     }
+
+
+def _huomio(pvm, teksti):
+    e = RE_EHDOTUS.match(teksti)
+    if e:
+        return {"pvm": pvm, "teksti": e.group(2), "ehdotus": e.group(1), "kasitelty": False}
+    if RE_KASITELTY.match(teksti):
+        return {"pvm": pvm, "teksti": teksti, "kasittely": True}
+    return {"pvm": pvm, "teksti": teksti}
 
 
 def _yhdista(s):
@@ -213,11 +239,16 @@ def aseta_rasti(teksti, testi, tehty):
     return "\n".join(rivit)
 
 
-def lisaa_huomio(teksti, testi, huomio, paiva=None):
+def lisaa_huomio(teksti, testi, huomio, paiva=None, ehdotus=None):
+    """Huomio testin alle; ehdotus ("muutos", "kehitys" tai "poisto") tekee siitä ehdotuksen."""
     paiva = paiva or datetime.date.today()
     huomio = _yhdista(huomio).replace("*", "\\*")
     if not huomio:
         raise ValueError("tyhjä huomio")
+    if ehdotus is not None:
+        if ehdotus not in EHDOTUKSET:
+            raise ValueError(f"tuntematon ehdotus: {ehdotus}")
+        huomio = f"Ehdotus ({ehdotus}): {huomio}"
     pvm = f"{paiva.day}.{paiva.month}.{paiva.year}"
     sis = " " * testi["_sisennys"]
     kaarre = textwrap.wrap(f"*{pvm}: {huomio}*", width=RIVIN_LEVEYS - len(sis),
@@ -423,8 +454,9 @@ def tee_kasittelija(kirja, staattinen):
                                           lambda t, x: aseta_rasti(t, x, tehty))
                 elif url.path == "/api/huomio":
                     teksti = str(data["teksti"])[:2000]
+                    ehdotus = data.get("ehdotus")
                     tulos = kirja.muokkaa(polku, rivi, otsikko,
-                                          lambda t, x: lisaa_huomio(t, x, teksti))
+                                          lambda t, x: lisaa_huomio(t, x, teksti, ehdotus=ehdotus))
                 else:
                     return self._virhe(HTTPStatus.NOT_FOUND, "error.not_found")
                 self._json(tulos)
@@ -459,6 +491,11 @@ def main(argv=None):
             print(f"{f}: {len(doc['testit'])} testiä, {tehty} tehty")
             for v in varoitukset:
                 print(f"  {v}")
+            ehdotukset = [(t["rivi"], h) for t in doc["testit"] for h in t["huomiot"]
+                          if h.get("ehdotus") and not h.get("kasitelty")]
+            if ehdotukset:
+                print(f"  huom: {len(ehdotukset)} ehdotusta käsiteltävänä, ensimmäinen rivillä "
+                      f"{ehdotukset[0][0]} ({ehdotukset[0][1]['ehdotus']}): {ehdotukset[0][1]['teksti'][:50]}")
             puuttuu = ilman_valmis(doc)
             if puuttuu:
                 # Ohje, ei virhe: vanhoissa tiedostoissa kohtaa ei vielä ole.

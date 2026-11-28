@@ -65,6 +65,40 @@ Tarkista tiedosto: `python3 testikirja.py tarkista polku/TESTIT.md`
     testin tulos näkyy jo tuotannon datasta, kirjaa se päivättynä huomiona
     todisteineen (esim. nimikenumerot ja päivä).
 
+11. **Automaattisten testien katselmointi.** Projektin automaattiset testit
+    kuvataan samassa tiedostossa katselmoitaviksi omassa `##`-osiossaan (esim.
+    `## Automaattiset testit`). Jokainen testitiedosto tai muu
+    testikokonaisuus on oma `###`-osionsa, jossa on kolme nimettyä kappaletta
+    ja yksi `[AUTO]`-testi:
+
+    ```markdown
+    ### tests/routes/test_fill.py – täyttösivu (6 testiä)
+
+    **Miksi:** mitä vikaa testit estävät ja miksi se on tärkeää.
+
+    **Menetelmä:** mitä testataan ja miten: aineisto, apuvälineet ja mitä
+    jätetään testaamatta.
+
+    **Valmis, kun:** milloin katselmoija hyväksyy testit.
+
+    - [ ] **[AUTO] Katselmoitu.** Kuvaus vastaa testejä, ja ne tarkistavat
+          oikeat asiat.
+    ```
+
+    Testikirja näyttää `[AUTO]`-testit omalla *Automaattiset*-välilehdellään
+    ja nimetyt kappaleet osion alussa. Rasti tarkoittaa, että katselmoija on
+    lukenut kuvauksen ja hyväksyy testit sellaisinaan. Kun testit muuttuvat
+    niin, ettei kuvaus enää pidä, kuvaus päivitetään ja katselmointi avataan
+    uudelleen. Kappaleita **Miksi:** ja **Menetelmä:** voi käyttää myös
+    käsitestien osioissa.
+
+12. **Ehdotukset.** Minkä tahansa testin alle voi kirjoittaa ehdotuksen:
+    `*1.12.2026: Ehdotus (muutos): teksti*` (tai `kehitys` tai `poisto`).
+    Testikirjan **✎ Ehdotus** -nappi kirjoittaa sen. Kun ehdotus on
+    käsitelty, sen alle kirjoitetaan huomio
+    `*2.12.2026: Käsitelty: mitä tehtiin (commit).*`. `tarkista` kertoo
+    käsittelemättömät ehdotukset.
+
 ## Esimerkki
 
 ```markdown

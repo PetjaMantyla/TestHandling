@@ -35,6 +35,19 @@ automated test, a check script, or you yourself in a browser or by reading
 from a server can show, do that instead. Write what you checked yourself as
 a dated note, not as an open checkbox.
 
+**Automated tests for review** (`FORMAT.md` rule 11): every automated test file
+of the project has its own section in the test file with the paragraphs
+**Why:**, **Method:** and **Done when:** (in Finnish files **Miksi:**,
+**Menetelmä:**, **Valmis, kun:**) and an `[AUTO] Reviewed` test. A new test
+file gets its section in the same change. When the tests change so that the
+description no longer holds, update it and reopen the review.
+
+**Proposals** (`FORMAT.md` rule 12): when the user asks you to handle the
+proposals in a test file (`*…: Ehdotus (muutos|kehitys|poisto): …*`), carry
+them out or explain why not, and write
+`*d.m.yyyy: Käsitelty: what was done (commit).*` under each. `tarkista`
+lists the ones not yet handled.
+
 **When you add tests,** tell the user in your answer which tests you added
 and why a machine cannot check them.
 

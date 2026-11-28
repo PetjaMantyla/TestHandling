@@ -72,6 +72,12 @@ code { font: 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background
 .huomio { background: var(--huomio); border: 1px solid var(--huomio-reuna); border-radius: 8px; padding: 6px 9px; font-size: 14px; overflow-wrap: anywhere; }
 .huomio b.pvm { font-weight: 600; margin-right: 6px; font-size: 12.5px; color: var(--himmea); }
 .valmis { margin: 2px 0 8px; border-left: 3px solid var(--korostus); background: var(--pinta2); border-radius: 0 8px 8px 0; padding: 7px 10px; font-size: 14px; overflow-wrap: anywhere; }
+.valilehdet { margin-top: 8px; }
+.huomio.ehdotus { border-color: var(--korostus); }
+.huomio.ehdotus .tyyppi { font-weight: 650; margin-right: 6px; }
+.huomio.kasitelty { opacity: .6; }
+.tyypit { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+.tyypit label { display: flex; align-items: center; gap: 4px; border: 1px solid var(--reuna); border-radius: 9px; padding: 6px 10px; font-size: 14px; }
 .valmis b.otsake { display: block; font-size: 12px; letter-spacing: .03em; text-transform: uppercase; color: var(--himmea); margin-bottom: 2px; }
 .valmis p + p { margin-top: 6px; }
 .arkki .valmis { margin: 8px 0; }
@@ -111,6 +117,10 @@ textarea { width: 100%; min-height: 120px; resize: vertical; padding: 10px; bord
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
     </button>
   </div>
+  <div class="segmentti valilehdet piilo" id="valilehdet" role="tablist">
+    <button data-valilehti="kasi" role="tab"></button>
+    <button data-valilehti="auto" role="tab"></button>
+  </div>
   <div class="edistys piilo" id="edistys"><i></i></div>
   <div class="suodin piilo" id="suodin">
     <div class="segmentti" role="group" data-i18n-aria="show" aria-label="Näytä">
@@ -129,7 +139,9 @@ textarea { width: 100%; min-height: 120px; resize: vertical; padding: 10px; bord
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
-const tila = { tiedosto: null, suodin: "avoimet", merkit: new Set(), haku: "", auki: new Set(), tausta: new Set() };
+const tila = { tiedosto: null, suodin: "avoimet", merkit: new Set(), haku: "", auki: new Set(), tausta: new Set(), valilehti: "kasi" };
+// Automaattisten testien katselmoinnit ([AUTO]) ovat omalla välilehdellään.
+const onAuto = x => x.merkinta === "AUTO";
 
 // ------------------------------------------------------------ kielet
 // Tekstit tulevat kielitiedostoista static/lang/<koodi>.json; puuttuva avain
@@ -215,6 +227,7 @@ async function naytaTiedostot() {
   $("#takaisin").classList.add("piilo");
   $("#suodin").classList.add("piilo");
   $("#edistys").classList.add("piilo");
+  $("#valilehdet").classList.add("piilo");
   $("#lukema").textContent = "";
   document.title = "Testikirja";
   const s = $("#sisalto");
@@ -253,6 +266,7 @@ async function lataaTiedosto(polku, hiljaa) {
 function avaaTiedosto(polku) {
   const tallennettu = muisti("suodin:" + polku) || {};
   tila.suodin = tallennettu.suodin || "avoimet";
+  tila.valilehti = tallennettu.valilehti || "kasi";
   tila.merkit = new Set(tallennettu.merkit || []);
   tila.haku = "";
   tila.auki = new Set();
@@ -266,7 +280,7 @@ function avaaTiedosto(polku) {
 }
 
 function tallennaSuodin() {
-  if (tila.tiedosto) muisti("suodin:" + tila.tiedosto.polku, { suodin: tila.suodin, merkit: [...tila.merkit] });
+  if (tila.tiedosto) muisti("suodin:" + tila.tiedosto.polku, { suodin: tila.suodin, merkit: [...tila.merkit], valilehti: tila.valilehti });
 }
 
 function nakyy(t) {
@@ -284,13 +298,24 @@ function nakyy(t) {
 function piirra() {
   const d = tila.tiedosto;
   if (!d) return;
-  const testit = d.testit;
+  const autoja = d.testit.filter(onAuto).length;
+  if (!autoja) tila.valilehti = "kasi";
+  const testit = d.testit.filter(x => (tila.valilehti === "auto") === onAuto(x));
   const tehty = testit.filter(t => t.tehty).length;
+  const vl = $("#valilehdet");
+  vl.classList.toggle("piilo", !autoja);
+  for (const b of vl.querySelectorAll("button")) {
+    const auto = b.dataset.valilehti === "auto";
+    const n = d.testit.filter(x => onAuto(x) === auto && !x.tehty).length;
+    b.textContent = `${t(auto ? "tab.auto" : "tab.manual")} · ${n}`;
+    b.setAttribute("aria-pressed", b.dataset.valilehti === tila.valilehti);
+    b.setAttribute("aria-selected", b.dataset.valilehti === tila.valilehti);
+  }
   $("#otsikko").textContent = d.nimi;
   document.title = d.nimi + " – Testikirja";
   $("#lukema").textContent = `${tehty} / ${testit.length}`;
   $("#edistys i").style.width = (testit.length ? 100 * tehty / testit.length : 0) + "%";
-  document.querySelectorAll(".segmentti button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tila === tila.suodin));
+  document.querySelectorAll("#suodin .segmentti button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tila === tila.suodin));
 
   // laitemerkinnät ja niiden avoimet määrät
   const merkit = new Map();
@@ -300,7 +325,7 @@ function piirra() {
     r.kaikki++; if (!t.tehty) r.avoin++;
     merkit.set(m, r);
   }
-  const naytaMerkit = merkit.size > 1 || !merkit.has("–");
+  const naytaMerkit = (merkit.size > 1 || !merkit.has("–")) && tila.valilehti !== "auto";
   $("#merkit").innerHTML = naytaMerkit ? [...merkit].sort((a, b) => b[1].kaikki - a[1].kaikki).map(([m, r]) =>
     `<button class="merkki" data-merkki="${esc(m)}" aria-pressed="${tila.merkit.has(m)}">${m === "–" ? esc(t("tag.none")) : esc(m)} · ${r.avoin}</button>`).join("") : "";
   $("#merkit").classList.toggle("piilo", !naytaMerkit);
@@ -327,7 +352,7 @@ function piirra() {
       ali = a;
       // "Valmis, kun" kerran osion alussa, aina näkyvissä
       const tama = t.osio.join(" › ");
-      if (tama !== osio && t.valmis.length) html += valmisLaatikko(t);
+      if (tama !== osio) html += osioLaatikko(t);
       osio = tama;
       html += kortti(t);
     }
@@ -341,10 +366,21 @@ function piirra() {
 }
 
 function avain(t) { return t.rivi + "|" + t.otsikko; }
+
+const EHDOTUKSET = { muutos: "proposal.change", kehitys: "proposal.develop", poisto: "proposal.remove" };
+function huomioHtml(h) {
+  if (!h.ehdotus) return `<div class="huomio"><b class="pvm">${esc(h.pvm)}</b>${md(h.teksti)}</div>`;
+  const tyyppi = `${t("proposal.label")}: ${t(EHDOTUKSET[h.ehdotus])}${h.kasitelty ? " · " + t("proposal.handled") : ""}`;
+  return `<div class="huomio ehdotus ${h.kasitelty ? "kasitelty" : ""}"><b class="pvm">${esc(h.pvm)}</b><span class="tyyppi">${esc(tyyppi)}</span>${md(h.teksti)}</div>`;
+}
 const tt = (...a) => t(...a);   // käännös funktioissa, joissa t on testi
 
-function valmisLaatikko(t) {
-  return `<div class="valmis"><b class="otsake">${esc(tt("test.done_when"))}</b>${t.valmis.map(p => `<p>${md(p)}</p>`).join("")}</div>`;
+// Osion nimetyt kappaleet (Miksi, Menetelmä, Valmis, kun), aina näkyvissä osion alussa.
+function osioLaatikko(t) {
+  const osat = [["miksi", "section.why"], ["menetelma", "section.method"], ["valmis", "test.done_when"]]
+    .filter(([kentta]) => t[kentta].length)
+    .map(([kentta, avain]) => `<b class="otsake">${esc(tt(avain))}</b>${t[kentta].map(p => `<p>${md(p)}</p>`).join("")}`);
+  return osat.length ? `<div class="valmis">${osat.join("")}</div>` : "";
 }
 
 function kortti(t) {
@@ -356,9 +392,9 @@ function kortti(t) {
       <div class="t-otsikko">${t.merkinta ? `<span class="tag">${esc(t.merkinta)}</span>` : ""}${md(t.otsikko)}</div>
       ${t.kuvaus ? `<div class="kuvaus ${tila.auki.has(k) ? "auki" : ""}" data-toiminto="kuvaus">${md(t.kuvaus)}</div>` : ""}
     </div>
-    ${t.huomiot.length ? `<div class="huomiot">${t.huomiot.map(h => `<div class="huomio"><b class="pvm">${esc(h.pvm)}</b>${md(h.teksti)}</div>`).join("")}</div>` : ""}
+    ${t.huomiot.length ? `<div class="huomiot">${t.huomiot.map(huomioHtml).join("")}</div>` : ""}
     ${t.tausta.length && tila.tausta.has(k) ? `<div class="tausta">${t.tausta.map(p => `<p>${md(p)}</p>`).join("")}</div>` : ""}
-    <div class="toiminnot"><button class="nappi" data-toiminto="huomio">${esc(tt("test.note"))}</button>${t.tausta.length ? `<button class="nappi" data-toiminto="tausta" aria-expanded="${tila.tausta.has(k)}">${esc(tt("test.background"))}</button>` : ""}</div>
+    <div class="toiminnot"><button class="nappi" data-toiminto="huomio">${esc(tt("test.note"))}</button><button class="nappi" data-toiminto="ehdotus">${esc(tt("test.propose"))}</button>${t.tausta.length ? `<button class="nappi" data-toiminto="tausta" aria-expanded="${tila.tausta.has(k)}">${esc(tt("test.background"))}</button>` : ""}</div>
   </div>`;
 }
 
@@ -383,14 +419,16 @@ async function asetaRasti(t, tehty, hiljaa) {
   }
 }
 
-function avaaHuomio(t) {
+function avaaHuomio(t, ehdotus) {
   const el = $("#arkki");
   el.innerHTML = `<div class="arkki-tausta"><form class="arkki">
       <h2>${t.merkinta ? `<span class="tag">${esc(t.merkinta)}</span>` : ""}${md(t.otsikko)}</h2>
       ${t.vaihe ? `<div class="vaihe">${md(t.vaihe)}</div>` : ""}
-      ${t.valmis.length ? valmisLaatikko(t) : ""}
-      <textarea placeholder="${esc(tt("note.placeholder"))}" required></textarea>
-      ${t.tehty ? "" : `<label class="valinta"><input type="checkbox" name="tehty"> ${esc(tt("note.mark_done"))}</label>`}
+      ${osioLaatikko(t)}
+      ${ehdotus ? `<div class="tyypit" role="radiogroup" aria-label="${esc(tt("proposal.label"))}">${Object.entries(EHDOTUKSET).map(([k, a], i) =>
+          `<label><input type="radio" name="tyyppi" value="${k}" ${i ? "" : "checked"}> ${esc(tt(a))}</label>`).join("")}</div>` : ""}
+      <textarea placeholder="${esc(tt(ehdotus ? "proposal.placeholder" : "note.placeholder"))}" required></textarea>
+      ${t.tehty || ehdotus ? "" : `<label class="valinta"><input type="checkbox" name="tehty"> ${esc(tt("note.mark_done"))}</label>`}
       <div class="rivi" style="justify-content:flex-end">
         <button type="button" class="nappi" data-peru>${esc(tt("cancel"))}</button>
         <button type="submit" class="nappi ensisij">${esc(tt("save"))}</button>
@@ -399,7 +437,7 @@ function avaaHuomio(t) {
   const sulje = () => { el.innerHTML = ""; };
   tausta.addEventListener("click", e => { if (e.target === tausta) sulje(); });
   el.querySelector("[data-peru]").onclick = sulje;
-  const luonnos = "luonnos:" + tila.tiedosto.polku + ":" + t.otsikko;
+  const luonnos = (ehdotus ? "ehdotus:" : "luonnos:") + tila.tiedosto.polku + ":" + t.otsikko;
   ta.value = muisti(luonnos) || "";
   ta.addEventListener("input", () => muisti(luonnos, ta.value));
   setTimeout(() => ta.focus(), 50);
@@ -410,7 +448,8 @@ function avaaHuomio(t) {
     const merkitse = lomake.tehty && lomake.tehty.checked;
     lomake.querySelector("[type=submit]").disabled = true;
     try {
-      let d = await api("/api/huomio", { polku: tila.tiedosto.polku, rivi: t.rivi, otsikko: t.otsikko, teksti });
+      const tyyppi = ehdotus ? lomake.tyyppi.value : undefined;
+      let d = await api("/api/huomio", { polku: tila.tiedosto.polku, rivi: t.rivi, otsikko: t.otsikko, teksti, ehdotus: tyyppi });
       if (merkitse) {
         const uusi = d.testit.find(x => x.otsikko === t.otsikko);
         if (uusi) d = await api("/api/rasti", { polku: d.polku, rivi: uusi.rivi, otsikko: uusi.otsikko, tehty: true });
@@ -419,7 +458,7 @@ function avaaHuomio(t) {
       muisti(luonnos, "");
       sulje();
       piirra();
-      toast(tt(merkitse ? "toast.note_saved_done" : "toast.note_saved"));
+      toast(tt(ehdotus ? "toast.proposal_saved" : merkitse ? "toast.note_saved_done" : "toast.note_saved"));
     } catch (err) {
       lomake.querySelector("[type=submit]").disabled = false;
       toast(err.message);
@@ -436,6 +475,7 @@ $("#sisalto").addEventListener("click", e => {
   const toiminto = b.dataset.toiminto;
   if (toiminto === "rasti") asetaRasti(t, !t.tehty);
   else if (toiminto === "huomio") avaaHuomio(t);
+  else if (toiminto === "ehdotus") avaaHuomio(t, true);
   else if (toiminto === "tausta") {
     const k = avain(t);
     tila.tausta.has(k) ? tila.tausta.delete(k) : tila.tausta.add(k);
@@ -454,7 +494,8 @@ $("#sisalto").addEventListener("toggle", e => {
   e.target.open ? s.delete(e.target.dataset.osio) : s.add(e.target.dataset.osio);
   muisti(avain, [...s]);
 }, true);
-document.querySelectorAll(".segmentti button").forEach(b => b.onclick = () => { tila.suodin = b.dataset.tila; tallennaSuodin(); piirra(); });
+document.querySelectorAll("#suodin .segmentti button").forEach(b => b.onclick = () => { tila.suodin = b.dataset.tila; tallennaSuodin(); piirra(); });
+document.querySelectorAll("#valilehdet button").forEach(b => b.onclick = () => { tila.valilehti = b.dataset.valilehti; tila.merkit.clear(); tallennaSuodin(); piirra(); window.scrollTo(0, 0); });
 $("#merkit").addEventListener("click", e => {
   const b = e.target.closest("[data-merkki]");
   if (!b) return;

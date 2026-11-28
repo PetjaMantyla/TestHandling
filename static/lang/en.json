@@ -33,5 +33,17 @@
   "error.file_not_found": "file not found",
   "error.test_moved": "test not found — the file has been edited, reload",
   "error.bad_request": "invalid request: {detail}",
-  "error.write_failed": "writing failed: {detail}"
+  "error.write_failed": "writing failed: {detail}",
+  "tab.manual": "Manual",
+  "tab.auto": "Automated",
+  "section.why": "Why",
+  "section.method": "Method",
+  "test.propose": "✎ Propose",
+  "proposal.label": "Proposal",
+  "proposal.change": "Change",
+  "proposal.develop": "Improvement",
+  "proposal.remove": "Removal",
+  "proposal.handled": "handled",
+  "proposal.placeholder": "What should be changed, improved or removed, and why?",
+  "toast.proposal_saved": "Proposal saved"
 }

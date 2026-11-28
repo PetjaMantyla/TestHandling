@@ -123,6 +123,41 @@ tuoda mitään uutta.
         self.assertEqual(k.ilman_valmis(doc), [(t[2]["rivi"], "A › Ilman")])
 
 
+    def test_automaattisen_testin_katselmointi(self):
+        teksti = """# T
+
+## Automaattiset testit
+
+### tests/test_x.py
+
+**Miksi:** rahat eivät saa kadota.
+
+**Menetelmä:** kolme testiä TestClientilla.
+
+**Valmis, kun:** kaikki menevät läpi.
+
+- [ ] **[AUTO] Katselmoitu.** Kuvaus vastaa testejä.
+      *1.12.2026: Ehdotus (poisto): turha.*
+      *2.12.2026: Käsitelty: poistettu (abc123).*
+      *3.12.2026: Ehdotus (kehitys): lisää raja-arvo.*
+"""
+        t = k.jasenna(teksti)["testit"][0]
+        self.assertEqual((t["miksi"], t["menetelma"], t["valmis"], t["tausta"]),
+                         (["rahat eivät saa kadota."], ["kolme testiä TestClientilla."],
+                          ["kaikki menevät läpi."], []))
+        self.assertEqual(t["merkinta"], "AUTO")
+        self.assertEqual([(h.get("ehdotus"), h.get("kasitelty")) for h in t["huomiot"]],
+                         [("poisto", True), (None, None), ("kehitys", False)])
+
+    def test_ehdotus_kirjoitetaan_huomioksi(self):
+        t = k.jasenna(LAITE)["testit"][1]
+        uusi = k.lisaa_huomio(LAITE, t, "jaa kahdeksi", datetime.date(2026, 12, 1), ehdotus="muutos")
+        self.assertIn("*1.12.2026: Ehdotus (muutos): jaa kahdeksi*", uusi)
+        self.assertEqual(k.jasenna(uusi)["testit"][1]["huomiot"][-1]["ehdotus"], "muutos")
+        with self.assertRaises(ValueError):
+            k.lisaa_huomio(LAITE, t, "x", ehdotus="tuntematon")
+
+
 class Muokkaus(unittest.TestCase):
     def test_rasti_muuttaa_vain_ruudun(self):
         t = k.jasenna(LAITE)["testit"][1]
@@ -183,7 +218,7 @@ class Kielet(unittest.TestCase):
         html = (self.KANSIO.parent / "index.html").read_text(encoding="utf-8")
         kaytetyt = set(re.findall(r"""\btt?\(\s*["']([a-z_.]+)["']""", html))
         kaytetyt |= set(re.findall(r'data-i18n(?:-aria|-placeholder)?="([a-z_.]+)"', html))
-        kaytetyt |= set(re.findall(r'"((?:test|toast|tests|filter)\.[a-z_]+)"', html))
+        kaytetyt |= set(re.findall(r'"((?:test|toast|tests|filter|tab|proposal|section|error)\.[a-z_]+)"', html))
         suomi = json.loads((self.KANSIO / "fi.json").read_text(encoding="utf-8"))
         self.assertTrue(kaytetyt)
         self.assertEqual(sorted(kaytetyt - set(suomi)), [])

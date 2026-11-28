@@ -34,6 +34,19 @@ todeta automaattitestillä, tarkistusskriptillä tai itse selaimessa tai
 palvelimelta lukien, tehdään niin. Itse tarkistettu kirjataan päivättynä
 huomiona, ei avoimena valintaruutuna.
 
+**Automaattiset testit katselmoitaviksi** (`FORMAT_FI.md` kohta 11): jokaisella
+projektin automaattisella testitiedostolla on testitiedostossa oma osionsa
+kappaleineen **Miksi:**, **Menetelmä:** ja **Valmis, kun:** sekä
+`[AUTO] Katselmoitu` -testi. Uudelle testitiedostolle kirjoitetaan osio
+samassa muutoksessa. Kun testit muuttuvat niin, ettei kuvaus enää pidä,
+päivitä kuvaus ja avaa katselmointi uudelleen.
+
+**Ehdotukset** (`FORMAT_FI.md` kohta 12): kun käyttäjä pyytää käsittelemään
+testitiedoston ehdotukset (`*…: Ehdotus (muutos|kehitys|poisto): …*`), tee
+ne tai perustele, miksi et, ja kirjoita jokaisen alle
+`*pp.kk.vvvv: Käsitelty: mitä tehtiin (commit).*`. `tarkista` listaa
+käsittelemättömät.
+
 **Kun testejä lisätään,** kerro käyttäjälle vastauksessa, mitkä testit
 lisättiin ja miksi niitä ei voi tarkistaa koneellisesti.
 

@@ -32,17 +32,23 @@ Without Docker: `python3 testikirja.py palvele --juuri ~/code`.
 
 ## Use
 
-- **The box** marks a test done or open. *Kumoa* (undo) in the notice
-  reverts the change for five seconds.
-- **Valmis, kun** (done when) is shown at the start of a section: what must
-  be seen for its tests to pass, with which data, and what may change.
-- **ⓘ Tausta** (background) shows the paragraphs at the start of the
+The labels below are those of the English interface.
+
+- **The box** marks a test done or open. *Undo* in the notice reverts the
+  change for five seconds.
+- **Done when** is shown at the start of a section: what must be seen for
+  its tests to pass, with which data, and what may change. *Why* and
+  *Method* are shown with it when the section has them.
+- **Manual / Automated**: reviews of automated tests (`[AUTO]`) have a tab
+  of their own.
+- **✎ Propose** writes a proposal to change, improve or remove the test
+  under it (`*1.12.2026: Ehdotus (poisto): …*`).
+- **ⓘ Background** shows the paragraphs at the start of the
   section: what the test checks and why.
-- **＋ Huomio** (note) adds the line `*25.11.2026: text*` under the test.
-  With *Merkitse samalla tehdyksi* (mark done at the same time) the test is
-  ticked in the same step. An unfinished note is kept if the sheet is closed
+- **＋ Note** adds the line `*25.11.2026: text*` under the test. With *Mark
+  done at the same time* the test is ticked in the same step. An unfinished note is kept if the sheet is closed
   by accident.
-- **Avoimet / Kaikki / Tehdyt** (open / all / done), search and the hardware
+- **Open / All / Done**, search and the hardware
   tags (`[TI]`, `[SIM]`…) narrow the list. The choice is remembered per file.
 - The page reloads the file when it becomes visible and every 30 s, so edits
   made in an editor show up.
@@ -58,7 +64,8 @@ python3 testikirja.py tarkista ~/code/project/docs/TESTIT.md
 
 Prints the number of tests and warns about structure that could send a
 checkmark to the wrong test (two tests with the same name in the same
-place), tabs and a wrong date format.
+place), tabs and a wrong date format. It also mentions sections without
+*Done when* and proposals not yet handled.
 
 ## Languages
 

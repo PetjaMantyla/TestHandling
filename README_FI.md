@@ -36,6 +36,11 @@ Ilman Dockeria: `python3 testikirja.py palvele --juuri ~/code`.
   perii muutoksen viiden sekunnin ajan.
 - **Valmis, kun** näkyy osion alussa: mitä pitää nähdä, jotta osion testit
   menevät läpi, millä datalla ja mitä saa muuttua.
+- **Käsitestit / Automaattiset**: automaattisten testien katselmoinnit
+  (`[AUTO]`) ovat omalla välilehdellään. Osion alussa näkyvät *Miksi*,
+  *Menetelmä* ja *Valmis, kun*.
+- **✎ Ehdotus** kirjoittaa testin alle ehdotuksen muutoksesta, kehityksestä
+  tai poistosta (`*1.12.2026: Ehdotus (poisto): …*`).
 - **ⓘ Tausta** näyttää osion alun kappaleet: mitä testi tarkistaa ja miksi.
 - **＋ Huomio** lisää testin alle rivin `*25.11.2026: teksti*`. Valinnalla
   *Merkitse samalla tehdyksi* testin voi kuitata samalla kertaa. Keskeneräinen
@@ -56,7 +61,8 @@ python3 testikirja.py tarkista ~/code/projekti/docs/TESTIT.md
 
 Kertoo testien määrän ja varoittaa rakenteesta, joka voisi ohjata rastin
 väärään testiin (kaksi samannimistä testiä samassa kohdassa), sarkaimista ja
-väärästä päivämäärämuodosta.
+väärästä päivämäärämuodosta. Lisäksi se mainitsee osiot, joilta puuttuu
+*Valmis, kun*, ja käsittelemättömät ehdotukset.
 
 ## Kielet
 

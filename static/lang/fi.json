@@ -33,5 +33,17 @@
   "error.file_not_found": "tiedostoa ei löydy",
   "error.test_moved": "testiä ei löytynyt — tiedostoa on muokattu, lataa uudelleen",
   "error.bad_request": "virheellinen pyyntö: {detail}",
-  "error.write_failed": "kirjoitus epäonnistui: {detail}"
+  "error.write_failed": "kirjoitus epäonnistui: {detail}",
+  "tab.manual": "Käsitestit",
+  "tab.auto": "Automaattiset",
+  "section.why": "Miksi",
+  "section.method": "Menetelmä",
+  "test.propose": "✎ Ehdotus",
+  "proposal.label": "Ehdotus",
+  "proposal.change": "Muutos",
+  "proposal.develop": "Kehitys",
+  "proposal.remove": "Poisto",
+  "proposal.handled": "käsitelty",
+  "proposal.placeholder": "Mitä pitäisi muuttaa, kehittää tai poistaa, ja miksi?",
+  "toast.proposal_saved": "Ehdotus tallennettu"
 }

@@ -27,6 +27,8 @@ html, body { margin: 0; background: var(--bg); color: var(--teksti);
 button { font: inherit; color: inherit; }
 header { position: sticky; top: 0; z-index: 5; background: var(--pinta); border-bottom: 1px solid var(--reuna);
   padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
+/* leveällä näytöllä yläpalkin sisältö yhtä leveänä kuin lista */
+header > * { max-width: 728px; margin-left: auto; margin-right: auto; }
 .rivi { display: flex; align-items: center; gap: 8px; }
 .otsikko { font-weight: 650; font-size: 17px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ikoni { border: 0; background: transparent; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; cursor: pointer; flex: none; }
@@ -200,8 +202,19 @@ function md(s) {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 }
 
+// Palvelin kertoo käyttöliittymänsä version jokaisessa vastauksessa. Jos se vaihtuu
+// (kontti rakennettu uudelleen), auki oleva sivu latautuu, jotta vanha koodi ei
+// näytä uutta tiedostoa väärin. Keskeneräiset huomiot on tallessa selaimessa.
+let sivunVersio = null;
+function tarkistaVersio(v) {
+  if (!v) return;
+  if (sivunVersio === null) sivunVersio = v;
+  else if (v !== sivunVersio) location.reload();
+}
+
 async function api(polku, data) {
   const r = await fetch(polku, data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : {});
+  tarkistaVersio(r.headers.get("X-Testikirja-Versio"));
   const j = await r.json().catch(() => ({ virhe: t("error.bad_response") }));
   if (!r.ok) throw new Error(j.koodi ? t(j.koodi, j.tiedot) : (j.virhe || r.statusText));
   return j;

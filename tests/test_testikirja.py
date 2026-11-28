@@ -222,3 +222,17 @@ class Kielet(unittest.TestCase):
         suomi = json.loads((self.KANSIO / "fi.json").read_text(encoding="utf-8"))
         self.assertTrue(kaytetyt)
         self.assertEqual(sorted(kaytetyt - set(suomi)), [])
+
+
+class Versio(unittest.TestCase):
+    def test_versio_vaihtuu_kun_kayttoliittyma_muuttuu(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            kansio = Path(d)
+            (kansio / "lang").mkdir()
+            (kansio / "index.html").write_text("a", encoding="utf-8")
+            (kansio / "lang" / "fi.json").write_text("{}", encoding="utf-8")
+            ensin = k.sovelluksen_versio(kansio)
+            self.assertEqual(ensin, k.sovelluksen_versio(kansio))
+            (kansio / "lang" / "en.json").write_text("{}", encoding="utf-8")
+            self.assertNotEqual(ensin, k.sovelluksen_versio(kansio))

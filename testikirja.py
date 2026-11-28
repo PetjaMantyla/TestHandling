@@ -387,8 +387,17 @@ def virheteksti(hakemisto, koodi, **tiedot):
     return teksti.format(**tiedot) if tiedot else teksti
 
 
+def sovelluksen_versio(staattinen):
+    """Käyttöliittymän tiedostojen tiiviste: kun se vaihtuu, auki oleva sivu latautuu uudelleen."""
+    tiiviste = hashlib.sha256()
+    for polku in [Path(staattinen) / "index.html", *sorted((Path(staattinen) / "lang").glob("*.json"))]:
+        tiiviste.update(polku.name.encode() + b"\0" + polku.read_bytes())
+    return tiiviste.hexdigest()[:12]
+
+
 def tee_kasittelija(kirja, staattinen):
     kielihakemisto = Path(staattinen) / "lang"
+    versio = sovelluksen_versio(staattinen)
 
     class Kasittelija(BaseHTTPRequestHandler):
         server_version = "Testikirja"
@@ -402,6 +411,7 @@ def tee_kasittelija(kirja, staattinen):
             self.send_response(tila)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Testikirja-Versio", versio)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
